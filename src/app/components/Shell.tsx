@@ -1,11 +1,12 @@
-import { ArrowLeftRight, Info, LayoutDashboard, Menu as MenuIcon, PiggyBank, Search, Settings, Target, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, Info, LayoutDashboard, LogOut, Menu as MenuIcon, PiggyBank, Search, Settings, Target, Wallet, X } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
-import { useMe } from '../lib/api'
+import { api, useMe } from '../lib/api'
 import { cx } from '../lib/cx'
 import { CommandPalette } from './CommandPalette'
-import { Avatar } from './ui'
+import { Avatar, ThemeToggle } from './ui'
 
 const links = [
   { to: '/tableau-de-bord', label: 'Vue d’ensemble', icon: LayoutDashboard, end: true },
@@ -39,7 +40,7 @@ export function Shell() {
   const sidebar = (
     <div className="flex h-full flex-col px-3 py-3">
       <div className="flex h-11 items-center gap-2.5 px-2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fg text-white">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-strong text-on-strong">
           <PiggyBank className="size-4.5" />
         </span>
         <span className="min-w-0">
@@ -51,7 +52,7 @@ export function Shell() {
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="mt-3 flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-2.5 text-[13px] text-muted shadow-[0_1px_1px_rgb(20_20_24/0.04)] transition-colors hover:bg-surface-2"
+        className="mt-3 flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-2.5 text-[13px] text-muted shadow-card transition-colors hover:bg-surface-2"
       >
         <Search className="size-4" />
         <span className="flex-1 text-left">Rechercher</span>
@@ -78,6 +79,10 @@ export function Shell() {
       </nav>
 
       <div className="mt-auto flex flex-col gap-0.5">
+        <div className="mb-1 flex items-center justify-between rounded-control px-2 py-1">
+          <span className="text-[12.5px] text-faint">Apparence</span>
+          <ThemeToggle />
+        </div>
         <NavLink
           to="/reglages"
           className={({ isActive }) =>
@@ -91,13 +96,36 @@ export function Shell() {
           Réglages
         </NavLink>
         {me && (
-          <NavLink to="/reglages" className="mt-1 flex items-center gap-2.5 rounded-control px-2 py-2 transition-colors hover:bg-raised/60">
+          <div className="mt-1 flex items-center gap-1">
+            <NavLink to="/reglages" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-2 py-2 transition-colors hover:bg-raised/60">
             <Avatar name={me.user.name ?? me.user.email ?? 'Vous'} hue={210} src={me.user.picture} size={28} />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-medium">{me.user.name ?? 'Connecté'}</span>
               {me.user.email && <span className="block truncate text-[11.5px] text-faint">{me.user.email}</span>}
-            </span>
-          </NavLink>
+              </span>
+            </NavLink>
+            {me.capabilities.auth === 'freebuff' ? (
+              <form method="post" action="/auth/freebuff/signout">
+                <input type="hidden" name="returnTo" value="/" />
+                <button type="submit" aria-label="Se déconnecter" title="Se déconnecter" className="grid size-9 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg">
+                  <LogOut className="size-4" />
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                aria-label="Se déconnecter"
+                title="Se déconnecter"
+                onClick={async () => {
+                  await api('/auth/logout', { method: 'POST' }).catch(() => undefined)
+                  window.location.assign('/connexion')
+                }}
+                className="grid size-9 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg"
+              >
+                <LogOut className="size-4" />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -113,13 +141,16 @@ export function Shell() {
           <MenuIcon className="size-5" />
         </button>
         <span className="text-[14px] font-semibold">{me?.workspace.name ?? 'Mon budget'}</span>
-        <button type="button" aria-label="Rechercher" onClick={() => setPaletteOpen(true)} className="grid size-9 place-items-center rounded-control">
-          <Search className="size-5" />
-        </button>
+        <span className="flex items-center gap-1">
+          <ThemeToggle />
+          <button type="button" aria-label="Rechercher" onClick={() => setPaletteOpen(true)} className="grid size-9 place-items-center rounded-control">
+            <Search className="size-5" />
+          </button>
+        </span>
       </div>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMobileOpen(false)}>
-          <div className="absolute inset-0 bg-fg/20" />
+          <div className="absolute inset-0 bg-scrim" />
           <aside className="absolute inset-y-0 left-0 w-[280px] bg-bg shadow-dialog" onClick={(e) => e.stopPropagation()}>
             <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 grid size-9 place-items-center rounded-control">
               <X className="size-5" />
@@ -154,7 +185,14 @@ export function Shell() {
               </button>
             </div>
           )}
-          <Outlet />
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </div>
       </main>
 
