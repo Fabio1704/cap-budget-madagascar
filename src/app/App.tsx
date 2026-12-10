@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
@@ -10,6 +10,7 @@ import { Landing } from './pages/Landing'
 import { Overview } from './pages/Overview'
 import { Settings } from './pages/Settings'
 import { SetupNeeded, SignIn, SignUp } from './pages/SignIn'
+import { ResetPassword } from './pages/ResetPassword'
 import { Transactions } from './pages/Transactions'
 
 const client = new QueryClient({
@@ -18,6 +19,11 @@ const client = new QueryClient({
 
 function Gate() {
   const me = useMe()
+  // useLocation keeps this component in step with the address bar: without it
+  // a link to the reset page stayed on the previous screen.
+  const { pathname } = useLocation()
+  // Reachable while signed out: a person who forgot the password lands here.
+  if (pathname === '/mot-de-passe-oublie') return <ResetPassword />
 
   if (me.isLoading && !me.data) {
     return (
