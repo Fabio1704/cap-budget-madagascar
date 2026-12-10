@@ -2,7 +2,7 @@ import { ArrowRight, BarChart3, Check, PiggyBank, Smartphone, Target, Wallet } f
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
 
-import { Button } from '../components/ui'
+import { Button, ThemeToggle } from '../components/ui'
 
 const features = [
   {
@@ -33,7 +33,7 @@ export function Landing() {
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-[10px] bg-fg text-white">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-strong text-on-strong">
               <PiggyBank className="size-4.5" />
             </span>
             <span className="text-[15px] font-semibold tracking-tight">Cap</span>
@@ -47,6 +47,7 @@ export function Landing() {
             </a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <Link to="/connexion" className="hidden rounded-control px-3 py-2 text-[13.5px] font-medium text-muted hover:text-fg sm:block">
               Se connecter
             </Link>
@@ -168,7 +169,7 @@ export function Landing() {
                 ['Suivez le mois', 'Le tableau de bord montre ce que vous avez gagné, dépensé et mis de côté.'],
               ].map(([title, text], index) => (
                 <li key={title} className="flex gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fg text-[13px] font-semibold text-white">{index + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-strong text-[13px] font-semibold text-on-strong">{index + 1}</span>
                   <div>
                     <h3 className="text-[14px] font-semibold">{title}</h3>
                     <p className="mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
@@ -180,10 +181,10 @@ export function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-          <div className="flex flex-col items-start justify-between gap-5 rounded-card bg-fg px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10">
+          <div className="flex flex-col items-start justify-between gap-5 rounded-card bg-strong px-6 py-8 text-on-strong sm:flex-row sm:items-center sm:px-10">
             <div>
               <h2 className="text-[20px] font-semibold tracking-[-0.02em] sm:text-[24px]">Commencez dès ce mois-ci</h2>
-              <p className="mt-1.5 text-[13.5px] text-white/70">Votre espace est prêt en une minute. Vos données restent privées.</p>
+              <p className="mt-1.5 text-[13.5px] text-on-strong/70">Votre espace est prêt en une minute. Vos données restent privées.</p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <Link to="/inscription">
@@ -192,7 +193,7 @@ export function Landing() {
                   <ArrowRight />
                 </Button>
               </Link>
-              <Link to="/tableau-de-bord" className="inline-flex h-10 items-center rounded-control px-3.5 text-[13.5px] font-medium text-white/80 hover:text-white">
+              <Link to="/tableau-de-bord" className="inline-flex h-10 items-center rounded-control px-3.5 text-[13.5px] font-medium text-on-strong/70 hover:text-on-strong">
                 Essayer sans compte
               </Link>
             </div>
