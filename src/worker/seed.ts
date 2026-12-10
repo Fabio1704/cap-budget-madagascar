@@ -12,7 +12,22 @@ const categorySeeds: Array<[name: string, hue: number, budget: number]> = [
   ['Abonnements', 40, 120000],
   ['Restaurants', 8, 150000],
   ['Shopping', 282, 120000],
+  ['Éducation', 186, 80000],
+  ['Factures', 45, 150000],
+  ['Carburant', 12, 180000],
+  ['Marché', 78, 90000],
+  ['Cadeaux', 340, 60000],
+  ['Famille', 20, 120000],
+  ['Maison', 200, 100000],
+  ['Beauté', 310, 40000],
+  ['Sport', 120, 50000],
+  ['Impôts', 260, 0],
+  ['Autres dépenses', 0, 0],
   ['Revenus', 158, 0],
+  ['Salaire', 95, 0],
+  ['Freelance', 175, 0],
+  ['Ventes', 300, 0],
+  ['Remboursements', 140, 0],
 ]
 
 const monthly: Array<{ label: string; amount: number; category: string; day: number; kind?: 'income' }> = [
@@ -47,7 +62,7 @@ const goalSeeds: Array<[name: string, target: number, saved: number, months: num
   ['Apport terrain', 20000000, 7500000, 18, 'Pour construire plus tard.'],
 ]
 
-/** Budgets de départ, sans transactions : un espace démo démarre vide mais utilisable. */
+/** Budgets de départ, sans transactions : un espace démarre vide mais utilisable. */
 export async function seedCategories(db: D1Database, owner: string) {
   const t = Date.now()
   await db.batch(
@@ -57,6 +72,16 @@ export async function seedCategories(db: D1Database, owner: string) {
         .bind(id(), owner, name, hue, budget, t, t),
     ),
   )
+}
+
+/** Adds starter categories that an existing space does not have yet. Existing rows keep their budget and hue. */
+export async function ensureStarterCategories(db: D1Database, owner: string): Promise<void> {
+  const t = Date.now()
+  const existing = await db.prepare(`SELECT LOWER(name) AS name FROM categories WHERE owner_sub = ?`).bind(owner).all<{ name: string }>()
+  const have = new Set((existing.results ?? []).map((row) => String(row.name).toLowerCase()))
+  const missing = categorySeeds.filter(([name]) => !have.has(name.toLowerCase()))
+  if (missing.length === 0) return
+  await db.batch(missing.map(([name, hue, budget]) => db.prepare(`INSERT INTO categories (id, owner_sub, name, hue, budget, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(id(), owner, name, hue, budget, t, t)))
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
