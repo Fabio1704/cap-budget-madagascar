@@ -12,6 +12,15 @@ export interface Env {
   FREEBUFF_CLIENT_ID?: string
   FREEBUFF_ISSUER?: string
   APP_ORIGIN?: string
+  // The password e-mail leaves by Brevo when BREVO_API_KEY is set, otherwise by
+  // Resend. Without either key the reset page says so. MAIL_FROM is the sender.
+  BREVO_API_KEY?: string
+  RESEND_API_KEY?: string
+  MAIL_FROM?: string
+  // Google sign-in. Set both to show the button; the redirect URI is
+  // <site>/api/auth/google/callback.
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
 }
 
 export type Variables = {
