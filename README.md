@@ -47,16 +47,41 @@ ce qui est connecté.
 
 ## Backup
 
-Réglages → **Sauvegarder mes données** downloads one JSON file for the space
-that is signed in (`GET /api/export`). It holds the workspace name, the
-categories (with their budgets), the transactions and the goals, plus the
-account e-mail. It never holds a password hash or a session token, so the file
-is safe to keep in a cloud drive.
+L'app n'exporte rien : la copie de la base D1 (comptes, transactions, budgets)
+se fait depuis le tableau de bord d'hébergement.
 
-The file is plain JSON: open it in any editor to read it. The app has no
-importer yet, so the file is a copy, not a restore button. A full copy of the
-database (every account, password hashes included) comes from the hosting
-dashboard, not from the app.
+## Mot de passe oublié
+
+`/mot-de-passe-oublie` : la personne donne l'adresse de son compte et reçoit un
+e-mail avec un lien valable une heure (`POST /api/auth/forgot`). Le lien revient
+sur la même page avec `?token=…`, et `POST /api/auth/reset` remplace le mot de
+passe. La base ne garde qu'une empreinte du jeton, le lien ne sert qu'une fois,
+et un succès ferme toutes les sessions du compte. La réponse ne dit jamais si
+l'adresse existe.
+
+Les e-mails partent par Brevo, ou par Resend si seule la clé Resend est posée.
+Dans Sites → Secrets :
+
+- `BREVO_API_KEY` : la clé d'un compte Brevo (gratuit, 300 e-mails par jour).
+- `MAIL_FROM` : l'adresse d'envoi, par exemple `Cap <mon.adresse@gmail.com>`.
+  Cette adresse doit être vérifiée chez Brevo (Senders → Add a sender) ;
+  aucun domaine n'est nécessaire.
+
+Sans clé, la page répond 503 et ne change rien. Un compte Resend gratuit, lui,
+n'écrit qu'à l'adresse du propriétaire tant qu'aucun domaine n'est vérifié.
+
+Thème : `src/app/lib/theme.ts` (clair, sombre, système), enregistré dans le
+navigateur et appliqué par la classe `dark` sur `<html>` (`src/styles.css`).
+
+## Se connecter avec Google
+
+Bouton « Continuer avec Google » sur `/connexion`. Il faut `GOOGLE_CLIENT_ID` et
+`GOOGLE_CLIENT_SECRET` (Google Cloud → Identifiants → ID client OAuth, type
+application Web). URI de redirection autorisé : `<site>/api/auth/google/callback`,
+pour la production et pour l'aperçu.
+
+Le compte est retrouvé par l'adresse confirmée par Google, ou créé sans mot de
+passe (une valeur aléatoire), donc seul Google peut l'ouvrir ensuite.
 
 ## Security notes
 
