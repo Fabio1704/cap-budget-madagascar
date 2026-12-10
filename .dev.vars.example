@@ -2,6 +2,13 @@
 # Get these from `sites_enable_auth` (development variables) or
 # `npx @freebuff/auth register --environment development ...`.
 # Without them the app runs with a local development user on localhost only.
+# Mot de passe oublié : Brevo (ou Resend). MAIL_FROM est l'adresse d'envoi.
+BREVO_API_KEY=
+MAIL_FROM=Cap <mon.adresse@exemple.mg>
+
 FREEBUFF_CLIENT_ID=
 FREEBUFF_ISSUER=https://freebuff.com/oidc
 APP_ORIGIN=http://localhost:5173
+
+# Prisma Postgres : les objectifs d'épargne. Valeur complète dans .env (ignoré par Git).
+DATABASE_URL=
