@@ -84,16 +84,16 @@ export function CashflowChart({ data, height = 230, className }: { data: { label
       </svg>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 rounded-tile bg-fg px-2.5 py-2 text-[12px] text-white shadow-pop"
+          className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 rounded-tile bg-strong px-2.5 py-2 text-[12px] text-on-strong shadow-pop"
           style={{ left: `${Math.min(88, Math.max(12, ((padX + hover * step) / w) * 100))}%` }}
         >
           <p className="mb-1 font-medium capitalize">{data[hover].label}</p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-white/60">Revenus</span>
+            <span className="text-on-strong/60">Revenus</span>
             <span className="tabular-nums">{money(data[hover].income)}</span>
           </p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-white/60">Dépenses</span>
+            <span className="text-on-strong/60">Dépenses</span>
             <span className="tabular-nums">{money(data[hover].expense)}</span>
           </p>
         </div>
