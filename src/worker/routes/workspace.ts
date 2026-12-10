@@ -5,7 +5,7 @@ import { isDemoSub, privateJson } from '../auth'
 import { TRANSACTION_SELECT, mapCategory, mapGoal, mapTransaction, monthKey, nextMonth, now } from '../db'
 import type { AppContext } from '../env'
 import { maybePurgeInactiveDemo, touchDemoWorkspace } from '../maintenance'
-import { clearWorkspace, seedCategories, seedWorkspace } from '../seed'
+import { clearWorkspace, ensureStarterCategories, seedCategories, seedWorkspace } from '../seed'
 import type { CashflowPoint, Me, Overview } from '../../shared/types'
 
 export const workspace = new Hono<AppContext>()
@@ -22,7 +22,10 @@ function scheduleDemoSweep(c: Context<AppContext>) {
 
 async function ensureWorkspace(db: D1Database, owner: string, name: string, seed: boolean) {
   const row = await db.prepare(`SELECT name, seeded_at FROM workspaces WHERE owner_sub = ?`).bind(owner).first<{ name: string; seeded_at: number | null }>()
-  if (row) return row
+  if (row) {
+    await ensureStarterCategories(db, owner)
+    return row
+  }
   await db.prepare(`INSERT INTO workspaces (owner_sub, name, created_at) VALUES (?, ?, ?)`).bind(owner, name, now()).run()
   // Demo visitors start without transactions: the data they enter is their
   // real data. They still get starting budgets. An account gets sample data to
@@ -80,35 +83,6 @@ workspace.post('/workspace/reset', async (c) => {
 workspace.delete('/workspace/data', async (c) => {
   await clearWorkspace(c.get('db'), c.get('user').sub)
   return privateJson(c, { ok: true })
-})
-
-// A complete copy of one space, so the person keeps their data even if the
-// site goes away. No password hash and no session token ever leaves the
-// database: the file only holds what the person already sees on screen.
-workspace.get('/export', async (c) => {
-  const db = c.get('db')
-  const user = c.get('user')
-  const owner = user.sub
-  const space = await db
-    .prepare(`SELECT name, seeded_at, created_at FROM workspaces WHERE owner_sub = ?`)
-    .bind(owner)
-    .first<{ name: string; seeded_at: number | null; created_at: number }>()
-  const categories = await db.prepare(`SELECT * FROM categories WHERE owner_sub = ? ORDER BY created_at ASC`).bind(owner).all()
-  const transactions = await db.prepare(`SELECT * FROM transactions WHERE owner_sub = ? ORDER BY date ASC, created_at ASC`).bind(owner).all()
-  const goals = await db.prepare(`SELECT * FROM goals WHERE owner_sub = ? ORDER BY created_at ASC`).bind(owner).all()
-  const day = new Date().toISOString().slice(0, 10)
-  const backup = {
-    format: 'cap-backup',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    account: { name: user.name ?? null, email: user.email ?? null },
-    workspace: space ? { name: space.name, createdAt: space.created_at, seededAt: space.seeded_at } : null,
-    categories: (categories.results as Record<string, unknown>[]).map(mapCategory),
-    transactions: (transactions.results as Record<string, unknown>[]).map(mapTransaction),
-    goals: (goals.results as Record<string, unknown>[]).map(mapGoal),
-  }
-  c.header('Content-Disposition', `attachment; filename="cap-sauvegarde-${day}.json"`)
-  return privateJson(c, backup)
 })
 
 workspace.get('/overview', async (c) => {
