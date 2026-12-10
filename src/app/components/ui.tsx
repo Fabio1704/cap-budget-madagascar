@@ -24,7 +24,7 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'md' | 'sm' | 'icon' | 'icon-sm'
 
 const buttonBase =
-  'inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0'
+  'inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0'
 const buttonVariants: Record<ButtonVariant, string> = {
   primary: 'bg-strong text-on-strong shadow-card hover:bg-strong-hover',
   secondary: 'border border-line-strong bg-surface text-fg shadow-[0_1px_1px_rgb(20_20_24/0.04)] hover:bg-surface-2',
@@ -32,10 +32,10 @@ const buttonVariants: Record<ButtonVariant, string> = {
   danger: 'bg-danger text-on-strong hover:brightness-95',
 }
 const buttonSizes: Record<ButtonSize, string> = {
-  md: 'h-9 px-3.5 text-[13.5px]',
-  sm: 'h-8 px-3 text-[13px] rounded-tile',
-  icon: 'size-9',
-  'icon-sm': 'size-8 rounded-tile',
+  md: 'min-h-11 px-4 text-[14px] sm:h-10 sm:min-h-0',
+  sm: 'min-h-11 px-3 text-[13.5px] rounded-tile sm:min-h-0 sm:h-9',
+  icon: 'size-11 sm:size-10',
+  'icon-sm': 'size-11 rounded-tile sm:size-9',
 }
 
 export function Button({
@@ -64,7 +64,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={`${label} — cliquez pour changer`}
       aria-label={`${label}. Changer de thème`}
       onClick={() => setTheme(next)}
-      className={cx('grid size-9 place-items-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-fg active:scale-95', className)}
+      className={cx('grid size-11 cursor-pointer place-items-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-fg active:scale-95 sm:size-10', className)}
     >
       {theme === 'light' ? <Sun className="size-4" /> : theme === 'dark' ? <Moon className="size-4" /> : <Monitor className="size-4" />}
     </button>
@@ -72,7 +72,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 }
 
 export const inputClass =
-  'h-9 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-[13.5px] text-fg placeholder:text-faint transition-[border-color,box-shadow] focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 disabled:opacity-60'
+  'h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-base text-fg placeholder:text-faint transition-[border-color,box-shadow] focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 disabled:opacity-60 sm:h-10 sm:text-[14px]'
 
 export function Input({ className, ...rest }: ComponentPropsWithoutRef<'input'>) {
   return <input className={cx(inputClass, className)} {...rest} />
@@ -294,7 +294,7 @@ export function Dialog({
                 <h2 className="text-[16px] font-semibold">{title}</h2>
                 {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
               </div>
-              <Button data-close variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose} className="-mr-2 -mt-1">
+              <Button data-close variant="ghost" size="icon-sm" aria-label="Fermer" onClick={onClose} className="-mr-2 -mt-1">
                 <X />
               </Button>
             </header>
@@ -349,7 +349,7 @@ export function Drawer({
           >
             <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
               <div className="min-w-0 flex-1">{header ?? <h2 className="truncate text-[15px] font-semibold">{title}</h2>}</div>
-              <Button data-close variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+              <Button data-close variant="ghost" size="icon-sm" aria-label="Fermer" onClick={onClose}>
                 <X />
               </Button>
             </header>
@@ -447,7 +447,7 @@ export function Menu({
                     item.onSelect()
                   }}
                   className={cx(
-                    'flex h-9 w-full items-center gap-2 rounded-tile px-2.5 text-left text-[13.5px] transition-colors [&_svg]:size-4',
+                                            'flex min-h-11 w-full items-center gap-2 rounded-tile px-2.5 py-2 text-left text-[13.5px] transition-colors [&_svg]:size-4 sm:min-h-0',
                     item.danger ? 'text-danger hover:bg-danger-soft' : 'text-fg hover:bg-surface-2',
                   )}
                 >

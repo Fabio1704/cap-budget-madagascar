@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { ensureSchema } from '../src/worker/db'
 import type { AppContext, Env } from '../src/worker/env'
 import { categories as categoriesRoutes } from '../src/worker/routes/categories'
+import { seedCategories, zeroLegacyStarterBudgets } from '../src/worker/seed'
 import { memoryDb } from './support/d1'
 
 const origin = 'http://localhost:5173'
@@ -33,6 +34,35 @@ async function seedBudgets(sqlite: ReturnType<typeof memoryDb>['sqlite'], owner:
   const other = 'autre-espace'
   insert.run('c4', other, 'Transport', 258, 250000)
 }
+
+test('a new space starts with every budget at 0 Ar', async () => {
+  const { sqlite, db } = setup('nouveau-client')
+  await ensureSchema(db)
+  await seedCategories(db, 'nouveau-client')
+  const rows = sqlite.query(`SELECT budget FROM categories WHERE owner_sub = 'nouveau-client'`).all() as Array<{ budget: number }>
+  expect(rows.length).toBeGreaterThan(0)
+  for (const row of rows) expect(row.budget).toBe(0)
+})
+
+test('old factory budgets are cleared once and custom budgets are kept', async () => {
+  const { sqlite, db } = setup('ancien-espace')
+  await ensureSchema(db)
+  const insert = sqlite.prepare(`INSERT INTO categories (id, owner_sub, name, hue, budget, created_at, updated_at) VALUES (?, ?, ?, 10, ?, 1, 1)`)
+  insert.run('c1', 'ancien-espace', 'Alimentation', 350000)
+  insert.run('c2', 'ancien-espace', 'Logement', 550000)
+  insert.run('c3', 'ancien-espace', 'Transport', 123456)
+  insert.run('c4', 'autre-espace', 'Santé', 100000)
+  expect(await zeroLegacyStarterBudgets(db)).toBe(3)
+  expect(await zeroLegacyStarterBudgets(db)).toBe(0)
+  const rows = sqlite.query(`SELECT name, budget FROM categories WHERE owner_sub = 'ancien-espace' ORDER BY name`).all() as Array<{ name: string; budget: number }>
+  expect(rows).toEqual([
+    { name: 'Alimentation', budget: 0 },
+    { name: 'Logement', budget: 0 },
+    { name: 'Transport', budget: 123456 },
+  ])
+  const other = sqlite.query(`SELECT budget FROM categories WHERE owner_sub = 'autre-espace'`).get() as { budget: number }
+  expect(other.budget).toBe(0)
+})
 
 test('resetting budgets zeroes every category of the space and nothing else', async () => {
   const owner = 'proprietaire'

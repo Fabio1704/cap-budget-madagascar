@@ -52,7 +52,7 @@ export function Shell() {
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="mt-3 flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-2.5 text-[13px] text-muted shadow-card transition-colors hover:bg-surface-2"
+        className="mt-3 flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-2.5 text-[13px] text-muted shadow-card transition-colors hover:bg-surface-2 lg:min-h-9"
       >
         <Search className="size-4" />
         <span className="flex-1 text-left">Rechercher</span>
@@ -67,7 +67,7 @@ export function Shell() {
             end={end}
             className={({ isActive }) =>
               cx(
-                'flex h-9 items-center gap-2.5 rounded-control px-2.5 text-[13.5px] font-medium transition-colors',
+                'flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-[13.5px] font-medium transition-colors lg:min-h-9',
                 isActive ? 'bg-surface text-fg shadow-card' : 'text-muted hover:bg-raised/60 hover:text-fg',
               )
             }
@@ -107,7 +107,7 @@ export function Shell() {
             {me.capabilities.auth === 'freebuff' ? (
               <form method="post" action="/auth/freebuff/signout">
                 <input type="hidden" name="returnTo" value="/" />
-                <button type="submit" aria-label="Se déconnecter" title="Se déconnecter" className="grid size-9 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg">
+                <button type="submit" aria-label="Se déconnecter" title="Se déconnecter" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg lg:size-9">
                   <LogOut className="size-4" />
                 </button>
               </form>
@@ -120,7 +120,7 @@ export function Shell() {
                   await api('/auth/logout', { method: 'POST' }).catch(() => undefined)
                   window.location.assign('/connexion')
                 }}
-                className="grid size-9 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-control text-muted transition-colors hover:bg-raised/60 hover:text-fg lg:size-9"
               >
                 <LogOut className="size-4" />
               </button>
@@ -137,13 +137,13 @@ export function Shell() {
 
       {/* Mobile top bar */}
       <div className="fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line bg-bg/90 px-3 backdrop-blur lg:hidden">
-        <button type="button" aria-label="Ouvrir le menu" onClick={() => setMobileOpen(true)} className="grid size-9 place-items-center rounded-control">
+        <button type="button" aria-label="Ouvrir le menu" onClick={() => setMobileOpen(true)} className="grid size-11 cursor-pointer place-items-center rounded-control">
           <MenuIcon className="size-5" />
         </button>
         <span className="text-[14px] font-semibold">{me?.workspace.name ?? 'Mon budget'}</span>
         <span className="flex items-center gap-1">
           <ThemeToggle />
-          <button type="button" aria-label="Rechercher" onClick={() => setPaletteOpen(true)} className="grid size-9 place-items-center rounded-control">
+          <button type="button" aria-label="Rechercher" onClick={() => setPaletteOpen(true)} className="grid size-11 cursor-pointer place-items-center rounded-control">
             <Search className="size-5" />
           </button>
         </span>
@@ -152,7 +152,7 @@ export function Shell() {
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMobileOpen(false)}>
           <div className="absolute inset-0 bg-scrim" />
           <aside className="absolute inset-y-0 left-0 w-[280px] bg-bg shadow-dialog" onClick={(e) => e.stopPropagation()}>
-            <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 grid size-9 place-items-center rounded-control">
+            <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 grid size-11 cursor-pointer place-items-center rounded-control">
               <X className="size-5" />
             </button>
             {sidebar}
@@ -160,14 +160,14 @@ export function Shell() {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 pt-12 lg:p-2 lg:pl-0 lg:pt-2">
+      <main id="contenu-principal" tabIndex={-1} className="min-w-0 flex-1 pt-12 outline-none lg:p-2 lg:pl-0 lg:pt-2">
         <div className="scrollbar-thin h-full overflow-y-auto bg-surface lg:rounded-card lg:border lg:border-line">
           {me?.capabilities.auth === 'demo' && !bannerHidden && (
             <div className="flex items-start gap-3 border-b border-line bg-accent-soft/50 px-4 py-2.5 sm:items-center sm:px-6">
               <Info className="mt-0.5 size-4 shrink-0 text-accent sm:mt-0" />
               <p className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-fg">
                 <span className="font-semibold">Sans compte</span> — tout ce que vous saisissez est enregistré pour ce navigateur. Personne d’autre ne le voit, et un espace inutilisé depuis 30 jours est effacé.{' '}
-                <a href="/inscription" className="font-medium text-accent underline underline-offset-2">
+                <a href="/inscription" className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2 sm:min-h-0">
                   Créer un compte pour le garder
                 </a>
                 .
@@ -179,7 +179,7 @@ export function Shell() {
                   sessionStorage.setItem('cap-demo-banner', '1')
                   setBannerHidden(true)
                 }}
-                className="grid size-7 shrink-0 place-items-center rounded-control text-muted hover:bg-surface hover:text-fg"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-control text-muted hover:bg-surface hover:text-fg sm:size-9"
               >
                 <X className="size-4" />
               </button>

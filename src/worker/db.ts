@@ -93,6 +93,15 @@ const SCHEMA = [
     key TEXT PRIMARY KEY,
     ran_at INTEGER NOT NULL
   )`,
+  // One pending sign-up code per address. Only a hash of the 6-digit code is
+  // kept, so a database copy cannot be used to confirm a fake address.
+  `CREATE TABLE IF NOT EXISTS email_verifications (
+    email TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ]
 
 const ready = new WeakMap<D1Database, Promise<void>>()

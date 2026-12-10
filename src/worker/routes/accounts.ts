@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { deleteCookie, setCookie } from 'hono/cookie'
 
-import { adoptDemoWorkspace, clearFailures, endSession, isValidEmail, MAX_ATTEMPTS, normalizeEmail, PASSWORD_MIN, randomToken, recordFailure, retryAfter, SESSION_COOKIE, SESSION_MS, startSession } from '../accounts'
+import { adoptDemoWorkspace, clearFailures, endSession, isGmailEmail, isValidEmail, MAX_ATTEMPTS, normalizeEmail, PASSWORD_MIN, randomToken, recordFailure, retryAfter, SESSION_COOKIE, SESSION_MS, startSession } from '../accounts'
 import { isMutationAllowed } from '../auth'
 import { requireDb } from '../db'
 import { DEMO_COOKIE, readCookie, readDemoSub } from '../demo'
@@ -39,17 +39,98 @@ async function finish(c: Context<AppContext>, accountId: string, status: 200 | 2
   return c.json({ ok: true }, status)
 }
 
-accounts.post('/register', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { email?: string; password?: string; name?: string }
+// Sign-up is in two steps: first a 6-digit code goes to the address, then
+// the account is created only with that code. A made-up @gmail.com address
+// has no inbox, so nobody can read its code and nobody can sign up with it.
+// Only a hash of the code is stored; it lives 15 minutes and allows 5 tries.
+const VERIFY_MS = 15 * 60 * 1000
+const VERIFY_MAX_TRIES = 5
+
+function newCode(): string {
+  const values = crypto.getRandomValues(new Uint32Array(1))
+  return String(values[0] % 1_000_000).padStart(6, '0')
+}
+
+accounts.post('/register/send-code', async (c) => {
+  if (!(await mailConfigured(c.env))) {
+    return c.json({ error: 'L’envoi d’e-mail n’est pas encore configuré sur ce site.' }, 503)
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { email?: string }
   const email = normalizeEmail(body.email ?? '')
-  const password = body.password ?? ''
   if (!isValidEmail(email)) return c.json({ error: 'Cette adresse e-mail n’est pas valide.' }, 400)
-  if (password.length < PASSWORD_MIN) return c.json({ error: `Le mot de passe doit faire au moins ${PASSWORD_MIN} caractères.` }, 400)
-  if (password.length > 200) return c.json({ error: 'Le mot de passe est trop long.' }, 400)
+  if (!isGmailEmail(email)) return c.json({ error: 'Utilisez une adresse Gmail qui se termine par @gmail.com, ou connectez-vous avec Google.' }, 400)
 
   const db = c.get('db')
   const existing = await db.prepare(`SELECT id FROM accounts WHERE email = ?`).bind(email).first()
   if (existing) return c.json({ error: 'Un compte existe déjà avec cette adresse.' }, 409)
+
+  const recent = await db
+    .prepare(`SELECT created_at FROM email_verifications WHERE email = ?`)
+    .bind(email)
+    .first<{ created_at: number }>()
+  if (recent && Date.now() - Number(recent.created_at) < 60_000) {
+    return c.json({ error: 'Attendez une minute avant de demander un autre code.' }, 429)
+  }
+
+  const code = newCode()
+  const t = Date.now()
+  await db
+    .prepare(
+      `INSERT INTO email_verifications (email, code_hash, attempts, expires_at, created_at) VALUES (?, ?, 0, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET code_hash = excluded.code_hash, attempts = 0, expires_at = excluded.expires_at, created_at = excluded.created_at`,
+    )
+    .bind(email, await hashToken(`${email}:${code}`), t + VERIFY_MS, t)
+    .run()
+  const sent = await sendMail(c.env, {
+    to: email,
+    subject: 'Cap — votre code de confirmation',
+    text: [
+      'Bonjour,',
+      '',
+      'Vous créez un compte Cap avec cette adresse.',
+      `Votre code de confirmation est : ${code}`,
+      'Il est valable 15 minutes.',
+      '',
+      'Si vous n’avez rien demandé, ignorez ce message : aucun compte ne sera créé.',
+    ].join('\n'),
+  })
+  if (!sent.ok) return c.json({ error: mailProblem(sent) }, 502)
+  c.header('Cache-Control', 'private, no-store')
+  return c.json({ ok: true })
+})
+
+accounts.post('/register', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { email?: string; password?: string; name?: string; code?: string }
+  const email = normalizeEmail(body.email ?? '')
+  const password = body.password ?? ''
+  const code = (body.code ?? '').replace(/\s/g, '')
+  if (!isValidEmail(email)) return c.json({ error: 'Cette adresse e-mail n’est pas valide.' }, 400)
+  if (!isGmailEmail(email)) return c.json({ error: 'Utilisez une adresse Gmail qui se termine par @gmail.com, ou connectez-vous avec Google.' }, 400)
+  if (password.length < PASSWORD_MIN) return c.json({ error: `Le mot de passe doit faire au moins ${PASSWORD_MIN} caractères.` }, 400)
+  if (password.length > 200) return c.json({ error: 'Le mot de passe est trop long.' }, 400)
+  if (!/^\d{6}$/.test(code)) return c.json({ error: 'Entrez le code à 6 chiffres envoyé à votre adresse.' }, 400)
+
+  const db = c.get('db')
+  const existing = await db.prepare(`SELECT id FROM accounts WHERE email = ?`).bind(email).first()
+  if (existing) return c.json({ error: 'Un compte existe déjà avec cette adresse.' }, 409)
+
+  const pending = await db
+    .prepare(`SELECT code_hash, attempts, expires_at FROM email_verifications WHERE email = ?`)
+    .bind(email)
+    .first<{ code_hash: string; attempts: number; expires_at: number }>()
+  if (!pending) return c.json({ error: 'Demandez d’abord un code à votre adresse.' }, 400)
+  if (Number(pending.expires_at) < Date.now()) {
+    await db.prepare(`DELETE FROM email_verifications WHERE email = ?`).bind(email).run()
+    return c.json({ error: 'Ce code a expiré. Demandez-en un autre.' }, 400)
+  }
+  if (Number(pending.attempts) >= VERIFY_MAX_TRIES) {
+    return c.json({ error: 'Trop d’essais. Demandez un nouveau code.' }, 400)
+  }
+  if ((await hashToken(`${email}:${code}`)) !== pending.code_hash) {
+    await db.prepare(`UPDATE email_verifications SET attempts = attempts + 1 WHERE email = ?`).bind(email).run()
+    return c.json({ error: 'Ce code ne correspond pas. Vérifiez le code reçu.' }, 400)
+  }
+  await db.prepare(`DELETE FROM email_verifications WHERE email = ?`).bind(email).run()
 
   const accountId = crypto.randomUUID()
   const name = body.name?.trim().slice(0, 60) || email.split('@')[0]

@@ -10,18 +10,12 @@ export function Settings() {
   const toast = useToast()
   const { theme, setTheme } = useTheme()
   const [name, setName] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<'reset' | 'clear' | 'delete-account' | null>(null)
+  const [confirm, setConfirm] = useState<'clear' | 'delete-account' | null>(null)
 
   const keys = ['me', 'overview', 'transactions', 'categories', 'goals', 'search']
 
   const rename = useApiMutation((value: string) => api('/workspace', { method: 'PATCH', json: { name: value } }), ['me'], {
     onSuccess: () => toast('Nom enregistré'),
-  })
-  const reset = useApiMutation(() => api('/workspace/reset', { method: 'POST' }), keys, {
-    onSuccess: () => {
-      setConfirm(null)
-      toast('Données d’exemple restaurées')
-    },
   })
   const logout = useApiMutation(() => api('/auth/logout', { method: 'POST' }), keys, {
     onSuccess: () => window.location.assign('/connexion'),
@@ -147,13 +141,6 @@ export function Settings() {
         <div className="mt-3 divide-y divide-line rounded-card border border-line">
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium">Charger des données d’exemple</span>
-              <span className="block text-[12.5px] text-muted">Remplace tout par un jeu réaliste en ariary, pour découvrir l’app.</span>
-            </span>
-            <Button onClick={() => setConfirm('reset')}>Restaurer</Button>
-          </div>
-          <div className="flex items-center gap-3 p-4">
-            <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Vider l’espace</span>
               <span className="block text-[12.5px] text-muted">Supprime vos transactions, budgets et objectifs. Action définitive.</span>
             </span>
@@ -175,15 +162,6 @@ export function Settings() {
         </div>
       </section>
 
-      <ConfirmDialog
-        open={confirm === 'reset'}
-        onClose={() => setConfirm(null)}
-        onConfirm={() => reset.mutate(undefined)}
-        loading={reset.isPending}
-        title="Restaurer les données d’exemple ?"
-        description="Tout est remplacé par les données de départ."
-        confirmLabel="Restaurer"
-      />
       <ConfirmDialog
         open={confirm === 'delete-account'}
         onClose={() => setConfirm(null)}

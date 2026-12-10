@@ -1,70 +1,29 @@
-import { ArrowDownLeft, ArrowDownRight, ArrowRight, ArrowUpRight, Plus, Sparkles, Target } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Plus, Sparkles } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { BankCard } from '../components/BankCard'
 import { CashflowChart, CategoryBars } from '../components/charts'
 import { TransactionForm } from '../components/forms'
-import { Button, Card, PageHeader, Progress, Skeleton, useToast } from '../components/ui'
-import { api, useApiMutation, useMe, useOverview } from '../lib/api'
+import { Button, Card, PageHeader, Progress, Skeleton } from '../components/ui'
+import { useMe, useOverview } from '../lib/api'
 import { cx } from '../lib/cx'
-import { money, monthLabel, monthValue, percent, shortDate } from '../lib/format'
+import { money, monthLabel, monthValue, shortDate } from '../lib/format'
 
-function Delta({ value, invert }: { value: number | null; invert?: boolean }) {
-  if (value === null) return null
-  const up = value >= 0
-  const good = invert ? !up : up
-  return (
-    <span className={cx('inline-flex items-center font-medium', good ? 'text-success' : 'text-danger')}>
-      {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
-      {Math.abs(percent(value))} %
-    </span>
-  )
-}
-
-const ratio = (current: number, previous: number) => (previous > 0 ? (current - previous) / previous : null)
 
 export function Overview() {
-  const { data, isLoading } = useOverview()
+  const { data, isLoading, refetch } = useOverview()
   const { data: me } = useMe()
   const [creating, setCreating] = useState(false)
-  const toast = useToast()
-  const loadSample = useApiMutation(() => api('/workspace/reset', { method: 'POST' }), ['overview', 'transactions', 'categories', 'goals', 'search'], {
-    onSuccess: () => toast('Données d’exemple chargées'),
-  })
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
   const first = me?.user.name?.split(' ')[0]
 
-  const kpis: { label: string; value: string; sub: ReactNode }[] = data
-    ? [
-        { label: 'Revenus du mois', value: money(data.kpis.income), sub: <span>Ce mois-ci</span> },
-        {
-          label: 'Dépenses du mois',
-          value: money(data.kpis.expense),
-          sub: (
-            <>
-              <Delta value={ratio(data.kpis.expense, data.kpis.expenseLast)} invert />
-              <span>vs mois dernier</span>
-            </>
-          ),
-        },
-        {
-          label: 'Épargne du mois',
-          value: money(data.kpis.savings),
-          sub: (
-            <>
-              <Delta value={ratio(data.kpis.savings, data.kpis.savingsLast)} />
-              <span>vs mois dernier</span>
-            </>
-          ),
-        },
-        { label: 'Taux d’épargne', value: `${percent(data.kpis.savingsRate)} %`, sub: <span>Des revenus gardés</span> },
-      ]
-    : []
-
   const goals = data ? [...data.goals].sort((a, b) => b.saved / Math.max(1, b.target) - a.saved / Math.max(1, a.target)).slice(0, 3) : []
-  const categories = data ? [...data.categories].filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, 6) : []
+  const topGoal = data && data.goals.length > 0 ? goals[0] : undefined
+  const categories = data ? [...data.categories].filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent) : []
+  const categoryBars = categories.slice(0, 6)
 
   return (
     <div className="mx-auto max-w-[1200px] p-5 sm:p-8">
@@ -92,38 +51,40 @@ export function Overview() {
                   ? 'Sans compte : ce que vous saisissez est enregistré pour ce navigateur, en privé. Créez un compte pour garder ces données et les retrouver sur un autre appareil.'
                   : 'Ajoutez votre première transaction pour voir vos chiffres du mois.'}
               </p>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                <span className="font-medium text-fg">Astuce :</span> touchez Ajouter pour noter une dépense en quelques secondes.
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => setCreating(true)}>
                 <Plus />
                 Ajouter une dépense
               </Button>
-              <Button onClick={() => loadSample.mutate(undefined)} loading={loadSample.isPending}>
-                Charger un exemple
-              </Button>
             </div>
           </div>
         </Card>
       )}
 
-      <div className={cx('grid grid-cols-2 gap-3 lg:grid-cols-4', data ? 'mt-3' : 'mt-6')}>
-        {isLoading
-          ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[112px] rounded-card" />)
-          : kpis.map((kpi) => (
-              <Card key={kpi.label} className="flex h-[112px] flex-col justify-between border border-transparent p-4 dark:border-white/10">
-                <p className="text-[13px] text-muted">{kpi.label}</p>
-                <div>
-                  <p className={cx('text-[18px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[22px]', kpi.label === 'Épargne du mois' && data && data.kpis.savings < 0 && 'text-danger')}>
-                    {kpi.value}
-                  </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-1 text-[12px] text-faint">{kpi.sub}</p>
-                </div>
-              </Card>
-            ))}
-      </div>
+      {data && (
+        <BankCard
+          eyebrow={`Cap · ${monthLabel(monthValue())}`}
+          balanceLabel="Épargné ce mois-ci"
+          income={data.kpis.income}
+          expense={data.kpis.expense}
+          savings={data.kpis.savings}
+          savingsRate={data.kpis.savingsRate}
+          goal={topGoal}
+          name={me?.user.name ?? (me?.capabilities.auth === 'demo' ? 'Invité' : 'Cap')}
+          className="rise mt-3"
+        />
+      )}
+      {isLoading && <Skeleton className="mt-3 h-[230px] rounded-[24px]" />}
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <Card className="border border-transparent p-5 dark:border-white/10 lg:col-span-2">
+      {isLoading && !data && (
+        <div aria-live="polite" className="sr-only">Chargement de vos chiffres…</div>
+      )}
+      <div className="mt-3 grid gap-3 lg:grid-cols-3" aria-busy={isLoading}>
+        <Card className="border border-line p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[14px] font-semibold">Revenus et dépenses</h2>
             <div className="flex items-center gap-4 text-[12px] text-muted">
@@ -139,10 +100,10 @@ export function Overview() {
           <div className="mt-4">{data ? <CashflowChart data={data.cashflow} /> : <Skeleton className="h-[230px]" />}</div>
         </Card>
 
-        <Card className="flex flex-col border border-transparent p-5 dark:border-white/10">
+        <Card className="flex flex-col border border-line p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-[14px] font-semibold">Objectifs</h2>
-            <Link to="/objectifs" className="text-[12.5px] text-muted hover:text-fg">
+            <Link to="/objectifs" className="inline-flex min-h-11 items-center text-[12.5px] text-muted hover:text-fg sm:min-h-0">
               Tout voir
             </Link>
           </div>
@@ -169,13 +130,10 @@ export function Overview() {
                   </li>
                 ))}
                 {goals.length === 0 && (
-                  <li className="flex flex-col items-center py-4 text-center">
-                    <Target className="size-5 text-faint" />
-                    <p className="mt-2 text-[13px] text-muted">Aucun objectif pour le moment</p>
-                  </li>
+                  <li className="py-4 text-center text-[13px] text-muted">Aucun objectif pour le moment</li>
                 )}
               </ul>
-              <Link to="/objectifs" className="mt-auto inline-flex items-center gap-1 pt-4 text-[12.5px] text-muted hover:text-fg">
+              <Link to="/objectifs" className="mt-auto inline-flex min-h-11 items-center gap-1 pt-4 text-[12.5px] text-muted hover:text-fg sm:min-h-0">
                 Ajouter de l’épargne <ArrowRight className="size-3.5" />
               </Link>
             </>
@@ -186,17 +144,17 @@ export function Overview() {
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card className="p-5">
+        <Card className="border border-line p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-[14px] font-semibold">Dépenses par catégorie</h2>
-            <Link to="/budgets" className="text-[12.5px] text-muted hover:text-fg">
+            <Link to="/budgets" className="inline-flex min-h-11 items-center text-[12.5px] text-muted hover:text-fg sm:min-h-0">
               Budgets
             </Link>
           </div>
           <div className="mt-4">
             {data ? (
-              categories.length > 0 ? (
-                <CategoryBars data={categories.map((c) => ({ label: c.name, value: c.spent, budget: c.budget, hue: c.hue }))} />
+              categoryBars.length > 0 ? (
+                <CategoryBars data={categoryBars.map((c) => ({ label: c.name, value: c.spent, hue: c.hue }))} />
               ) : (
                 <p className="py-8 text-center text-[13px] text-muted">Aucune dépense ce mois-ci</p>
               )
@@ -206,10 +164,10 @@ export function Overview() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="border border-line p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-[14px] font-semibold">Transactions récentes</h2>
-            <Link to="/transactions" className="text-[12.5px] text-muted hover:text-fg">
+            <Link to="/transactions" className="inline-flex min-h-11 items-center text-[12.5px] text-muted hover:text-fg sm:min-h-0">
               Tout voir
             </Link>
           </div>
@@ -243,6 +201,13 @@ export function Overview() {
         </Card>
       </div>
 
+      {!isLoading && !data && (
+        <div className="mt-3 rounded-card border border-line bg-surface p-6 text-center shadow-card">
+          <p className="text-[15px] font-medium">Vos chiffres n’ont pas pu se charger</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-muted">Vérifiez votre connexion, puis réessayez. Vos données sont toujours en sécurité.</p>
+          <Button variant="primary" className="mt-4" onClick={() => void refetch()}>Réessayer</Button>
+        </div>
+      )}
       <TransactionForm open={creating} onClose={() => setCreating(false)} defaults={{ kind: 'expense' }} />
     </div>
   )

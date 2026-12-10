@@ -102,31 +102,27 @@ export function CashflowChart({ data, height = 230, className }: { data: { label
   )
 }
 
-export function CategoryBars({ data }: { data: { label: string; value: number; budget: number; hue: number }[] }) {
-  const max = Math.max(1, ...data.map((d) => Math.max(d.value, d.budget)))
+
+/** Spent amounts by category. No budget here: budgets live on the Budgets page. */
+export function CategoryBars({ data }: { data: { label: string; value: number; hue: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.value))
   return (
     <ul className="flex flex-col gap-3.5">
-      {data.map((d, i) => {
-        const over = d.budget > 0 && d.value > d.budget
-        return (
-          <li key={d.label} className="grid grid-cols-[92px_1fr_auto] items-center gap-3 text-[13px]">
-            <span className="truncate text-muted">{d.label}</span>
-            <span className="h-2 overflow-hidden rounded-[4px] bg-surface-2">
-              <motion.span
-                className="block h-full rounded-[4px]"
-                style={{ background: over ? 'var(--color-danger)' : `hsl(${d.hue} 58% 58%)` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(d.value / max) * 100}%` }}
-                transition={{ duration: 0.8, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </span>
-            <span className="w-[92px] text-right tabular-nums">
-              <span className="font-medium">{moneyCompact(d.value)}</span>
-              {d.budget > 0 && <span className="ml-1 text-faint">/ {moneyCompact(d.budget)}</span>}
-            </span>
-          </li>
-        )
-      })}
+      {data.map((d, i) => (
+        <li key={d.label} className="grid grid-cols-[92px_1fr_auto] items-center gap-3 text-[13px]">
+          <span className="truncate text-muted">{d.label}</span>
+          <span className="h-2 overflow-hidden rounded-[4px] bg-surface-2">
+            <motion.span
+              className="block h-full rounded-[4px]"
+              style={{ background: `hsl(${d.hue} 58% 58%)` }}
+              initial={{ width: 0 }}
+              animate={{ width: `${(d.value / max) * 100}%` }}
+              transition={{ duration: 0.8, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </span>
+          <span className="w-[92px] text-right font-medium tabular-nums">{moneyCompact(d.value)}</span>
+        </li>
+      ))}
     </ul>
   )
 }

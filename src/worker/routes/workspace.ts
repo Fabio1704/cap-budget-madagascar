@@ -5,7 +5,7 @@ import { isDemoSub, privateJson } from '../auth'
 import { TRANSACTION_SELECT, mapCategory, mapGoal, mapTransaction, monthKey, nextMonth, now } from '../db'
 import type { AppContext } from '../env'
 import { maybePurgeInactiveDemo, touchDemoWorkspace } from '../maintenance'
-import { clearWorkspace, ensureStarterCategories, seedCategories, seedWorkspace } from '../seed'
+import { clearWorkspace, ensureStarterCategories, seedCategories } from '../seed'
 import type { CashflowPoint, Me, Overview } from '../../shared/types'
 
 export const workspace = new Hono<AppContext>()
@@ -20,32 +20,25 @@ function scheduleDemoSweep(c: Context<AppContext>) {
   }
 }
 
-async function ensureWorkspace(db: D1Database, owner: string, name: string, seed: boolean) {
-  const row = await db.prepare(`SELECT name, seeded_at FROM workspaces WHERE owner_sub = ?`).bind(owner).first<{ name: string; seeded_at: number | null }>()
+async function ensureWorkspace(db: D1Database, owner: string, name: string) {
+  const row = await db.prepare(`SELECT name FROM workspaces WHERE owner_sub = ?`).bind(owner).first<{ name: string }>()
   if (row) {
     await ensureStarterCategories(db, owner)
     return row
   }
   await db.prepare(`INSERT INTO workspaces (owner_sub, name, created_at) VALUES (?, ?, ?)`).bind(owner, name, now()).run()
-  // Demo visitors start without transactions: the data they enter is their
-  // real data. They still get starting budgets. An account gets sample data to
-  // show what the app does.
-  if (seed) {
-    await seedWorkspace(db, owner)
-    await db.prepare(`UPDATE workspaces SET seeded_at = ? WHERE owner_sub = ?`).bind(now(), owner).run()
-  } else {
-    await seedCategories(db, owner)
-  }
-  return { name, seeded_at: seed ? now() : null }
+  // Every new space starts empty: starting categories at 0 Ar, no transactions.
+  await seedCategories(db, owner)
+  return { name }
 }
 
 workspace.get('/me', async (c) => {
   const user = c.get('user')
   const db = c.get('db')
   const demo = isDemoSub(user.sub)
-  // Every space starts empty, with starting budgets only. The data a person
+  // Every space starts empty, with starting categories at 0 Ar. The data a person
   // enters is theirs; sample data is loaded only when they ask for it.
-  const ws = await ensureWorkspace(db, user.sub, 'Mon budget', false)
+  const ws = await ensureWorkspace(db, user.sub, 'Mon budget')
   if (demo) {
     // Mark the space as used, then let a throttled sweep delete the spaces that
     // nobody opened for 30 days. The current visitor is never in that set.
@@ -54,7 +47,7 @@ workspace.get('/me', async (c) => {
   }
   const body: Me = {
     user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture },
-    workspace: { name: ws.name, seededAt: ws.seeded_at },
+    workspace: { name: ws.name },
     capabilities: {
       database: true,
       auth: c.get('authKind'),
@@ -68,15 +61,6 @@ workspace.patch('/workspace', async (c) => {
   const clean = name?.trim().slice(0, 60)
   if (!clean) return c.json({ error: 'Le nom est obligatoire.' }, 400)
   await c.get('db').prepare(`UPDATE workspaces SET name = ? WHERE owner_sub = ?`).bind(clean, c.get('user').sub).run()
-  return privateJson(c, { ok: true })
-})
-
-workspace.post('/workspace/reset', async (c) => {
-  const db = c.get('db')
-  const owner = c.get('user').sub
-  await clearWorkspace(db, owner)
-  await seedWorkspace(db, owner)
-  await db.prepare(`UPDATE workspaces SET seeded_at = ? WHERE owner_sub = ?`).bind(now(), owner).run()
   return privateJson(c, { ok: true })
 })
 

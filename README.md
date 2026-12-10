@@ -17,9 +17,10 @@ bun run build      # dist/client (assets) + dist/crm/index.js (Worker)
 Sans compte, l'app crée un espace **mode démo** privé, lié à un cookie du
 navigateur : les données sont réelles, enregistrées dans D1, et invisibles pour
 les autres visiteurs. Elles sont perdues si le cookie est effacé. Un compte
-Freebuff garde les données sur tous les appareils et reçoit un jeu d'exemple.
-Sur localhost sans `FREEBUFF_CLIENT_ID`, l'app utilise un utilisateur local.
-Réglages permet de charger des données d'exemple ou de tout vider.
+Freebuff garde les données sur tous les appareils. Un nouvel espace démarre
+vide, avec les catégories de départ à 0 Ar. Sur localhost sans
+`FREEBUFF_CLIENT_ID`, l'app utilise un utilisateur local. Réglages permet de
+tout vider.
 
 ## Connect it to Freebuff
 
@@ -35,7 +36,7 @@ ce qui est connecté.
 ## Where things are
 
 - `src/worker/` est l'API Hono. `db.ts` définit le schéma (créé à la première
-  requête), `seed.ts` les données d'exemple, `auth.ts` l'intégration Freebuff et
+  requête), `seed.ts` les catégories de départ à 0 Ar, `auth.ts` l'intégration Freebuff et
   l'utilisateur local, `routes/*` les endpoints (transactions, catégories,
   objectifs, espace et tableau de bord).
 - `src/app/` est l'app React. `components/ui.tsx` contient les primitives

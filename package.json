@@ -23,7 +23,8 @@
     "pg": "8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router": "^8.5.0"
+    "react-router": "^8.5.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.64.0",
@@ -32,6 +33,7 @@
     "@types/pg": "8.20.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^5.9.0",

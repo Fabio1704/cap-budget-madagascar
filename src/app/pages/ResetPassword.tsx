@@ -1,9 +1,10 @@
-import { ArrowLeft, KeyRound, Mail } from 'lucide-react'
-import { motion } from 'motion/react'
+import { KeyRound, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { AuthExperience } from '../components/AuthExperience'
 import { Button, Input } from '../components/ui'
+import { PasswordInput } from '../components/PasswordInput'
 import { api } from '../lib/api'
 
 // Two steps. First the person gives the e-mail of the account and the site
@@ -44,29 +45,22 @@ export function ResetPassword() {
     }
   }
 
+  const title = token ? 'Nouveau mot de passe' : 'Mot de passe oublié'
+  const intro = token
+    ? 'Choisissez un nouveau mot de passe. Toutes les anciennes connexions seront fermées.'
+    : 'Entrez l’adresse de votre compte. Nous vous envoyons un lien pour choisir un nouveau mot de passe.'
+
   return (
-    <div className="flex min-h-full items-center justify-center p-5 sm:p-8">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[400px] rounded-card border border-line bg-surface p-6 shadow-dialog dark:border-white/10 sm:p-8"
-      >
-        <Link to="/connexion" className="inline-flex items-center gap-1 text-[12.5px] text-muted hover:text-fg">
-          <ArrowLeft className="size-3.5" />
-          Connexion
-        </Link>
-        <div className="mb-4 grid size-10 place-items-center rounded-card bg-surface-2 text-muted">
+    <AuthExperience
+      title={title}
+      intro={intro}
+      visualTitle={token ? 'Votre espace reste à vous.' : 'Retrouvons l’accès à vos projets.'}
+      visualText="Vos données financières restent privées et protégées."
+      footer={<>Vous avez déjà accès ? <Link to="/connexion" className="font-medium text-fg underline underline-offset-2">Se connecter</Link></>}
+    >
+        <div className="mb-4 grid size-10 place-items-center rounded-control bg-accent-soft text-accent">
           {token ? <KeyRound className="size-4.5" /> : <Mail className="size-4.5" />}
         </div>
-        <h1 className="text-balance text-[28px] font-semibold leading-[1.12] tracking-[-0.025em]">
-          {token ? 'Nouveau mot de passe' : 'Mot de passe oublié'}
-        </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          {token
-            ? 'Choisissez un nouveau mot de passe. Toutes les anciennes connexions seront fermées.'
-            : 'Entrez l’adresse de votre compte. Nous vous envoyons un lien pour choisir un nouveau mot de passe.'}
-        </p>
 
         {token ? (
           done ? (
@@ -87,9 +81,8 @@ export function ResetPassword() {
             >
               <label className="block" htmlFor="reset-password">
                 <span className="mb-1.5 block text-[13px] font-medium">Nouveau mot de passe</span>
-                <Input
+                <PasswordInput
                   id="reset-password"
-                  type="password"
                   required
                   minLength={8}
                   autoComplete="new-password"
@@ -132,7 +125,6 @@ export function ResetPassword() {
             </Button>
           </form>
         )}
-      </motion.div>
-    </div>
+    </AuthExperience>
   )
 }

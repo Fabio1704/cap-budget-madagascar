@@ -42,7 +42,7 @@ export interface Goal {
 
 export interface Me {
   user: { sub: string; name?: string; email?: string; picture?: string }
-  workspace: { name: string; seededAt: number | null }
+  workspace: { name: string }
   capabilities: { database: boolean; auth: 'freebuff' | 'development' | 'demo' | 'account' }
 }
 

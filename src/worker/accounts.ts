@@ -13,6 +13,9 @@ export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 export const isValidEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
+// New accounts need a real Google address. The site cannot check that a
+// Gmail address exists, so this only enforces the @gmail.com ending.
+export const isGmailEmail = (email: string) => isValidEmail(email) && email.endsWith('@gmail.com')
 export const PASSWORD_MIN = 8
 
 export const randomToken = () => {

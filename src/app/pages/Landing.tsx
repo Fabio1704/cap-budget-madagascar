@@ -1,222 +1,184 @@
-import { ArrowRight, BarChart3, Check, PiggyBank, Smartphone, Target, Wallet } from 'lucide-react'
-import { motion } from 'motion/react'
+import { ArrowDown, ArrowRight, BarChart3, Check, PiggyBank, ShieldCheck, Smartphone, Target, Wallet } from 'lucide-react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { Button, ThemeToggle } from '../components/ui'
+const MoneyWorld = lazy(() => import('../components/MoneyWorld'))
+
+import { BankCard } from '../components/BankCard'
+import { ThemeToggle } from '../components/ui'
 
 const features = [
-  {
-    icon: Wallet,
-    title: 'Dépenses et revenus',
-    text: 'Notez chaque dépense en ariary. Cap calcule le total du mois et le compare au mois dernier.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Budgets par catégorie',
-    text: 'Fixez un plafond pour l’alimentation, le transport, le loyer. Vous voyez tout de suite ce qui reste.',
-  },
-  {
-    icon: Target,
-    title: 'Objectifs d’épargne',
-    text: 'Préparez les frais de scolarité, un voyage ou un fonds d’urgence, et suivez la progression.',
-  },
-  {
-    icon: Smartphone,
-    title: 'Sur tous vos appareils',
-    text: 'Un compte e-mail et mot de passe retrouve vos données sur votre téléphone comme sur un ordinateur.',
-  },
+  { icon: Wallet, title: 'Dépenses et revenus', text: 'Notez ce qui entre et ce qui sort. Cap calcule les totaux du mois.', image: '/media/card-payment.jpg', alt: 'Paiement par carte au comptoir' },
+  { icon: BarChart3, title: 'Budgets à votre rythme', text: 'Choisissez vos montants par catégorie. Chaque budget commence à zéro.', image: '/media/budget-planning.jpg', alt: 'Calculatrice et documents de planification budgétaire' },
+  { icon: Target, title: 'Objectifs d’épargne', text: 'Suivez un projet, un voyage ou votre réserve de sécurité.', image: '/media/savings-goal.jpg', alt: 'Une jeune pousse grandit au milieu de pièces' },
+  { icon: Smartphone, title: 'Sur vos appareils', text: 'Retrouvez votre espace personnel sur téléphone et ordinateur.', image: '/media/mobile-banking.jpg', alt: 'Paiement en ligne avec une carte et un ordinateur' },
 ]
 
-export function Landing() {
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const reduce = useReducedMotion()
   return (
-    <div className="scrollbar-thin h-full overflow-y-auto bg-bg">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5 sm:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-[10px] bg-strong text-on-strong">
-              <PiggyBank className="size-4.5" />
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight">Cap</span>
+    <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </motion.div>
+  )
+}
+
+function HeroFilm() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const reduce = useReducedMotion()
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = true
+    const sync = () => {
+      if (media.matches || document.hidden || !visible) video.pause()
+      else void video.play().catch(() => {})
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? true
+      sync()
+    }, { threshold: 0.1 })
+    observer.observe(video)
+    media.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    if (!reduce) sync()
+    return () => {
+      observer.disconnect()
+      media.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
+      video.pause()
+    }
+  }, [reduce])
+
+  return <video ref={videoRef} className="hero-film" aria-hidden="true" poster="/media/online-payment.jpg" autoPlay muted loop playsInline preload="metadata"><source src="/media/online-payment.mp4" type="video/mp4" /></video>
+}
+
+function MoneyStory({ containerRef }: { containerRef: React.RefObject<HTMLDivElement | null> }) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const reduceMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll({ container: containerRef, target: sectionRef, offset: ['start start', 'end end'] })
+  const firstImage = useTransform(scrollYProgress, [0, 0.27, 0.4], [1, 1, 0])
+  const secondImage = useTransform(scrollYProgress, [0.24, 0.42, 0.62, 0.76], [0, 1, 1, 0])
+  const thirdImage = useTransform(scrollYProgress, [0.6, 0.8, 1], [0, 1, 1])
+  const firstText = useTransform(scrollYProgress, [0, 0.23, 0.34], [1, 1, 0])
+  const secondText = useTransform(scrollYProgress, [0.28, 0.43, 0.61, 0.73], [0, 1, 1, 0])
+  const thirdText = useTransform(scrollYProgress, [0.66, 0.82, 1], [0, 1, 1])
+  const imageY = useTransform(scrollYProgress, [0, 1], [34, -34])
+  const progressScale = useTransform(scrollYProgress, [0, 1], [0.03, 1])
+
+  const stories = [
+    { image: '/media/card-payment.jpg', alt: 'Paiement par carte au comptoir', label: 'MOUVEMENTS DU QUOTIDIEN', title: <>Chaque dépense<br />trouve sa <em>place.</em></>, text: 'Notez vos achats et vos revenus au fil du mois. Vous voyez ce qui entre et ce qui sort, au même endroit.' },
+    { image: '/media/budget-planning.jpg', alt: 'Documents et calculatrice pour organiser un budget', label: 'VOTRE PLAN DU MOIS', title: <>Donnez un rôle<br />à chaque <em>ariary.</em></>, text: 'Fixez vous-même vos budgets par catégorie. Ils commencent à zéro et évoluent selon vos choix.' },
+    { image: '/media/savings-goal.jpg', alt: 'Une jeune pousse grandit parmi des pièces', label: 'CAP SUR VOS PROJETS', title: <>Un peu à la fois,<br />vous allez <em>plus loin.</em></>, text: 'Créez un objectif d’épargne, suivez votre progression et gardez le cap sur ce qui compte pour vous.' },
+  ]
+  const imageOpacity = [firstImage, secondImage, thirdImage]
+  const textOpacity = [firstText, secondText, thirdText]
+
+  if (reduceMotion) {
+    return <section id="projects" className="money-story-static" aria-label="Comment Cap vous aide à suivre votre argent">{stories.map((story, index) => <article key={story.label}><img src={story.image} alt={story.alt} loading="lazy" /><div><p className="story-step">ÉTAPE 0{index + 1} <span>/ 03</span></p><h2>{story.title}</h2><p className="story-description">{story.text}</p>{index === 2 && <Link to="/inscription" className="text-link">Créer mon premier objectif <ArrowRight size={16} /></Link>}</div></article>)}</section>
+  }
+
+  return (
+    <section id="projects" ref={sectionRef} className="money-story" aria-label="Comment Cap vous aide à suivre votre argent">
+      <div className="story-sticky">
+        <div className="story-visual">
+          <div className="story-visual-frame">
+            {stories.map((story, index) => <motion.figure key={story.image} className="story-photo" style={{ opacity: reduceMotion ? Number(index === 0) : imageOpacity[index], y: reduceMotion ? 0 : imageY }}><img src={story.image} alt={story.alt} loading="lazy" /><span className="story-photo-shade" /><figcaption><span className="story-photo-mark"><span /> CAP · ARIARY</span><span>{story.label}</span></figcaption></motion.figure>)}
+            <div className="story-orbit" aria-hidden="true"><span>Ar</span></div>
+            <div className="story-visual-caption"><span>UNE VISION PLUS CLAIRE</span><span>01 — 03</span></div>
+          </div>
+          <span className="story-visual-index">CAP / FINANCES PERSONNELLES</span>
+        </div>
+        <div className="story-copy">
+          <p className="section-kicker"><span /> VOTRE ARGENT, VOTRE HISTOIRE</p>
+          <div className="story-panels">
+            {stories.map((story, index) => <motion.article key={story.label} className="story-panel" style={{ opacity: reduceMotion ? Number(index === 0) : textOpacity[index] }} aria-label={`Étape ${index + 1} sur 3`}><p className="story-step">ÉTAPE 0{index + 1} <span>/ 03</span></p><h2>{story.title}</h2><p className="story-description">{story.text}</p>{index === 2 && <Link to="/inscription" className="text-link">Créer mon premier objectif <ArrowRight size={16} /></Link>}</motion.article>)}
+          </div>
+          <div className="story-progress" aria-hidden="true"><span><motion.i style={{ scaleX: reduceMotion ? 1 : progressScale }} /></span><small>FAITES DÉFILER POUR CONTINUER</small></div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function Landing() {
+  const reduceMotion = useReducedMotion()
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  return (
+    <div ref={scrollRef} data-landing-scroll className="cap-landing scrollbar-thin h-full overflow-y-auto">
+      <header className="landing-nav">
+        <div className="landing-nav-inner">
+          <Link to="/" className="landing-brand" aria-label="Cap, accueil">
+            <span className="landing-brand-mark"><PiggyBank size={18} /></span>
+            <span>cap<span className="brand-period">.</span></span>
           </Link>
-          <nav className="ml-6 hidden items-center gap-5 text-[13.5px] text-muted sm:flex">
-            <a href="#fonctionnalites" className="hover:text-fg">
-              Fonctionnalités
-            </a>
-            <a href="#comment" className="hover:text-fg">
-              Comment ça marche
-            </a>
+          <nav className="landing-links" aria-label="Navigation principale">
+            <a href="#capabilities">Ce que Cap fait</a>
+            <a href="#projects">Vos projets</a>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            <Link to="/connexion" className="hidden rounded-control px-3 py-2 text-[13.5px] font-medium text-muted hover:text-fg sm:block">
-              Se connecter
-            </Link>
-            <Link to="/inscription">
-              <Button variant="primary">Créer un compte</Button>
-            </Link>
+          <div className="landing-nav-actions">
+            <ThemeToggle className="landing-theme-toggle" />
+            <Link to="/connexion" className="landing-login">Connexion</Link>
+            <Link to="/inscription" className="landing-nav-cta">Créer mon espace <ArrowRight size={15} /></Link>
           </div>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-12 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:pb-24 lg:pt-20">
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-[12.5px] font-medium text-accent">
-              Fait pour Madagascar — montants en ariary
-            </span>
-            <h1 className="mt-4 text-balance text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[46px]">
-              Votre budget, clair et simple.
-            </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-              Cap suit vos dépenses, vos budgets et votre épargne en ariary. Vous savez chaque mois où part votre argent, sans tableur.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link to="/inscription">
-                <Button variant="primary" className="h-10 px-4">
-                  Créer mon compte
-                  <ArrowRight />
-                </Button>
-              </Link>
-              <Link to="/tableau-de-bord">
-                <Button className="h-10 px-4">Voir l’application</Button>
-              </Link>
-            </div>
-            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted">
-              {['Gratuit', 'Sans publicité', 'Vos données restent privées'].map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-success" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </motion.div>
+        <section className="cap-hero">
+          <HeroFilm />
+          <div className="hero-shade" aria-hidden="true" />
+          <Suspense fallback={null}><MoneyWorld /></Suspense>
+          <div className="hero-grain" aria-hidden="true" />
+          <div className="hero-inner">
+            <motion.div className="hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
+              <p className="hero-location"><span className="location-dot" /> FAIT POUR MADAGASCAR <span className="location-line" /> MGA · ARIARY</p>
+              <h1>Votre argent.<br /><span>Votre cap.</span></h1>
+              <p className="hero-description">Voyez clairement ce que vous gagnez, dépensez et mettez de côté. Chaque mois, un peu plus près de vos projets.</p>
+              <div className="hero-actions">
+                <Link to="/inscription" className="hero-cta">Commencer gratuitement <ArrowRight size={17} /></Link>
+                <a href="#capabilities" className="hero-secondary"><span className="play-mark"><ArrowDown size={14} /></span> Découvrir Cap</a>
+              </div>
+              <div className="hero-trust"><ShieldCheck size={15} /><span>Un espace privé, à votre nom</span><span className="trust-separator" /><span>Sans publicité</span></div>
+            </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="relative"
-          >
-            <div className="absolute -inset-6 -z-10 rounded-[40px] bg-[radial-gradient(70%_60%_at_60%_30%,rgb(90_85_222/0.16),transparent),radial-gradient(50%_50%_at_20%_80%,rgb(29_154_102/0.14),transparent)]" />
-            <div className="rounded-card bg-surface p-5 shadow-dialog">
-              <div className="flex items-center justify-between">
-                <p className="text-[14px] font-semibold">Budget de décembre</p>
-                <span className="text-[12px] text-faint">Ce mois-ci</span>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {[
-                  ['Revenus', '1 800 000 Ar', 'text-success'],
-                  ['Dépenses', '1 435 000 Ar', 'text-fg'],
-                  ['Épargne', '365 000 Ar', 'text-accent'],
-                ].map(([label, value, tone]) => (
-                  <div key={label} className="rounded-[14px] bg-bg p-3">
-                    <p className="text-[12px] text-muted">{label}</p>
-                    <p className={`mt-1 text-[16px] font-semibold tracking-tight sm:text-[19px] ${tone}`}>{value}</p>
-                  </div>
-                ))}
-              </div>
-              <ul className="mt-4 flex flex-col gap-3">
-                {[
-                  ['Alimentation', 72, '#e8843c'],
-                  ['Logement', 100, '#7f8ad6'],
-                  ['Restaurants', 54, '#e06b5d'],
-                  ['Loisirs', 38, '#b47ad6'],
-                ].map(([label, ratio, color]) => (
-                  <li key={label as string} className="grid grid-cols-[92px_1fr_44px] items-center gap-3">
-                    <span className="truncate text-[13px] text-muted">{label}</span>
-                    <span className="h-2 overflow-hidden rounded-[4px] bg-bg">
-                      <span className="block h-full rounded-[4px]" style={{ width: `${ratio}%`, background: color as string }} />
-                    </span>
-                    <span className="text-right text-[12px] tabular-nums text-faint">{ratio} %</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-4 flex items-center justify-between rounded-[14px] bg-bg px-4 py-3">
-                <span className="text-[13px] font-medium">Vacances à Nosy Be</span>
-                <span className="text-[12.5px] tabular-nums text-muted">2 300 000 / 4 000 000 Ar</span>
-              </div>
-            </div>
-          </motion.div>
+            <motion.div className="hero-card-stage" initial={reduceMotion ? false : { opacity: 0, x: 36, rotateY: -12 }} animate={{ opacity: 1, x: 0, rotateY: 0 }} transition={{ duration: 1.1, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}>
+              <div className="card-halo" aria-hidden="true" />
+              <div className="card-float-label"><span className="live-orb" /> VOTRE MOIS, EN UN COUP D’ŒIL</div>
+              <div className="card-depth-float"><BankCard eyebrow="Cap · votre espace" balanceLabel="Épargné ce mois-ci" income={1800000} expense={1435000} savings={365000} savingsRate={365000 / 1800000} goal={{ name: 'Vacances à Nosy Be', saved: 2300000, target: 4000000 }} name="Vous" className="hero-bank-card" /></div>
+              <div className="card-side-note"><span className="note-line" /> Des chiffres clairs.<br />Des choix plus sereins.</div>
+            </motion.div>
+          </div>
+          <div className="hero-bottomline"><span>01 / 03</span><span className="hero-bottom-rule" /><span>UN MEILLEUR RAPPORT À L’ARGENT COMMENCE ICI</span></div>
+          <a href="#capabilities" className="hero-scroll" aria-label="Défiler vers les fonctionnalités"><span>FAIRE DÉFILER</span><span className="scroll-track"><span /></span></a>
         </section>
 
-        <section id="fonctionnalites" className="border-t border-line bg-surface py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[30px]">Tout ce qu’il faut pour suivre votre argent</h2>
-            <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed text-muted">
-              Quatre outils, un seul écran. Chaque montant est en ariary, sans conversion.
-            </p>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {features.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="rounded-card border border-line bg-bg p-5">
-                  <span className="grid size-9 place-items-center rounded-[10px] bg-surface-2 text-fg">
-                    <Icon className="size-4.5" />
-                  </span>
-                  <h3 className="mt-3 text-[14px] font-semibold">{title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{text}</p>
-                </div>
-              ))}
-            </div>
+        <section id="capabilities" className="cap-features">
+          <div className="features-heading">
+            <Reveal><p className="section-kicker"><span /> SIMPLE À TENIR, FACILE À LIRE</p><h2>Reprendre la main<br />commence <em>ici.</em></h2></Reveal>
+            <Reveal delay={0.12}><p className="features-intro">Pas besoin d’être expert. Notez vos mouvements, donnez un rôle à votre argent, puis regardez votre mois prendre forme.</p></Reveal>
+          </div>
+          <div className="features-grid">
+            {features.map(({ icon: Icon, title, text, image, alt }, index) => (
+              <Reveal key={title} delay={index * 0.07}>
+                <article className="feature-scene">
+                  <div className="feature-image-wrap"><img src={image} alt={alt} loading="lazy" /><span className="feature-image-index">0{index + 1}</span><span className="feature-icon"><Icon size={17} /></span></div>
+                  <div className="feature-copy"><h3>{title}</h3><p>{text}</p><span className="feature-rule" /></div>
+                </article>
+              </Reveal>
+            ))}
           </div>
         </section>
 
-        <section id="comment" className="py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[30px]">Trois étapes</h2>
-            <ol className="mt-8 grid gap-6 sm:grid-cols-3">
-              {[
-                ['Créez votre compte', 'Une adresse e-mail et un mot de passe de 8 caractères. Pas de carte bancaire.'],
-                ['Notez vos dépenses', 'Ajoutez une dépense en quelques secondes, puis fixez un budget par catégorie.'],
-                ['Suivez le mois', 'Le tableau de bord montre ce que vous avez gagné, dépensé et mis de côté.'],
-              ].map(([title, text], index) => (
-                <li key={title} className="flex gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-strong text-[13px] font-semibold text-on-strong">{index + 1}</span>
-                  <div>
-                    <h3 className="text-[14px] font-semibold">{title}</h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <MoneyStory containerRef={scrollRef} />
 
-        <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-          <div className="flex flex-col items-start justify-between gap-5 rounded-card bg-strong px-6 py-8 text-on-strong sm:flex-row sm:items-center sm:px-10">
-            <div>
-              <h2 className="text-[20px] font-semibold tracking-[-0.02em] sm:text-[24px]">Commencez dès ce mois-ci</h2>
-              <p className="mt-1.5 text-[13.5px] text-on-strong/70">Votre espace est prêt en une minute. Vos données restent privées.</p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <Link to="/inscription">
-                <Button variant="secondary" className="h-10 px-4">
-                  Créer mon compte
-                  <ArrowRight />
-                </Button>
-              </Link>
-              <Link to="/tableau-de-bord" className="inline-flex h-10 items-center rounded-control px-3.5 text-[13.5px] font-medium text-on-strong/70 hover:text-on-strong">
-                Essayer sans compte
-              </Link>
-            </div>
-          </div>
-        </section>
+        <section className="closing-section"><div className="closing-orb" aria-hidden="true" /><Reveal className="closing-content"><p className="section-kicker"><span /> VOTRE PROCHAIN MOIS COMMENCE MAINTENANT</p><h2>Faites de la place<br />pour <em>ce qui compte.</em></h2><Link to="/inscription" className="hero-cta">Créer mon espace gratuitement <ArrowRight size={17} /></Link><p className="closing-note"><Check size={14} /> Gratuit · Privé · En ariary</p></Reveal></section>
       </main>
 
-      <footer className="border-t border-line py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-[12.5px] text-faint sm:px-8">
-          <p className="inline-flex items-center gap-2">
-            <PiggyBank className="size-4" />
-            Cap — Antananarivo, Madagascar
-          </p>
-          <div className="flex items-center gap-4">
-            <Link to="/connexion" className="hover:text-fg">
-              Se connecter
-            </Link>
-            <Link to="/inscription" className="hover:text-fg">
-              Créer un compte
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <footer className="cap-footer"><Link to="/" className="landing-brand"><span className="landing-brand-mark"><PiggyBank size={16} /></span><span>cap<span className="brand-period">.</span></span></Link><span>Vos finances, en confiance. · Antananarivo, Madagascar</span><div><Link to="/connexion">Connexion</Link><Link to="/inscription">Créer un espace</Link></div></footer>
     </div>
   )
 }
