@@ -1,5 +1,5 @@
 import { Pencil, PiggyBank, Plus, Target } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { GoalContribution, GoalForm } from '../components/forms'
@@ -84,7 +84,7 @@ export function Goals() {
               return (
                 <Card key={goal.id} className="flex flex-col p-5">
                   <div className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-tile text-[15px] font-semibold" style={{ background: `hsl(${goal.hue} 60% 94%)`, color: `hsl(${goal.hue} 50% 36%)` }}>
+                    <span className="hue-chip grid size-10 shrink-0 place-items-center rounded-tile text-[15px] font-semibold" style={{ '--hue': goal.hue } as CSSProperties}>
                       {goal.name.trim()[0]?.toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
