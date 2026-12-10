@@ -110,7 +110,7 @@ export function Overview() {
         {isLoading
           ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[112px] rounded-card" />)
           : kpis.map((kpi) => (
-              <Card key={kpi.label} className="flex h-[112px] flex-col justify-between p-4">
+              <Card key={kpi.label} className="flex h-[112px] flex-col justify-between border border-transparent p-4 dark:border-white/10">
                 <p className="text-[13px] text-muted">{kpi.label}</p>
                 <div>
                   <p className={cx('text-[18px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[22px]', kpi.label === 'Épargne du mois' && data && data.kpis.savings < 0 && 'text-danger')}>
@@ -123,7 +123,7 @@ export function Overview() {
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <Card className="p-5 lg:col-span-2">
+        <Card className="border border-transparent p-5 dark:border-white/10 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[14px] font-semibold">Revenus et dépenses</h2>
             <div className="flex items-center gap-4 text-[12px] text-muted">
@@ -139,7 +139,7 @@ export function Overview() {
           <div className="mt-4">{data ? <CashflowChart data={data.cashflow} /> : <Skeleton className="h-[230px]" />}</div>
         </Card>
 
-        <Card className="flex flex-col p-5">
+        <Card className="flex flex-col border border-transparent p-5 dark:border-white/10">
           <div className="flex items-center justify-between">
             <h2 className="text-[14px] font-semibold">Objectifs</h2>
             <Link to="/objectifs" className="text-[12.5px] text-muted hover:text-fg">
