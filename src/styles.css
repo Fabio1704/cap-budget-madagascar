@@ -1,8 +1,15 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
+/* Dark mode follows the `dark` class on <html>, not the device setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Design tokens. Everything rounded is a squircle (global rule below), so
-   radii run one step larger than a plain border-radius would. */
+   radii run one step larger than a plain border-radius would.
+
+   `strong` is the filled surface: a button, a logo mark, a tooltip. `on-strong`
+   is the text that sits on it. They swap in dark mode, so a filled control
+   stays readable. `scrim` is the dim layer behind a dialog. */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -26,6 +33,11 @@
   --color-info: #2f77d1;
   --color-info-soft: #e8f1fd;
 
+  --color-strong: #141418;
+  --color-strong-hover: #26262c;
+  --color-on-strong: #ffffff;
+  --color-scrim: rgb(20 20 24 / 0.28);
+
   --radius-control: 12px;
   --radius-card: 18px;
   --radius-dialog: 22px;
@@ -34,6 +46,41 @@
   --shadow-card: 0 1px 2px rgb(20 20 24 / 0.04), 0 0 0 1px rgb(20 20 24 / 0.04);
   --shadow-pop: 0 0 0 1px rgb(20 20 24 / 0.06), 0 12px 40px -12px rgb(20 20 24 / 0.25);
   --shadow-dialog: 0 0 0 1px rgb(20 20 24 / 0.06), 0 30px 80px -20px rgb(20 20 24 / 0.35);
+}
+
+/* Dark mode: same token names, other values. Unlayered, so it wins over the
+   theme layer above. */
+html.dark {
+  color-scheme: dark;
+
+  --color-bg: #0d0d10;
+  --color-surface: #151519;
+  --color-surface-2: #1d1d22;
+  --color-raised: #25252c;
+  --color-line: #282830;
+  --color-line-strong: #3a3a45;
+  --color-fg: #f1f1f5;
+  --color-muted: #a3a3b0;
+  --color-faint: #74747f;
+  --color-accent: #8b86f2;
+  --color-accent-soft: #262440;
+  --color-success: #4ac98d;
+  --color-success-soft: #142e26;
+  --color-warning: #e0a94a;
+  --color-warning-soft: #332a19;
+  --color-danger: #f0735c;
+  --color-danger-soft: #35211d;
+  --color-info: #6aa9f0;
+  --color-info-soft: #17263a;
+
+  --color-strong: #f1f1f5;
+  --color-strong-hover: #dedee7;
+  --color-on-strong: #141418;
+  --color-scrim: rgb(0 0 0 / 0.6);
+
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.07), 0 12px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.07), 0 30px 80px -20px rgb(0 0 0 / 0.8);
 }
 
 @layer base {
@@ -66,6 +113,11 @@
     height: 100%;
     overflow: hidden;
   }
+  /* A new theme slides in instead of jumping. */
+  body,
+  html {
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
   #root {
     height: 100%;
   }
@@ -97,6 +149,22 @@
   }
 }
 
+/* One entrance for cards and rows: short, from below. */
+@keyframes cap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility rise {
+  animation: cap-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
@@ -104,4 +172,17 @@
 
 @utility text-balance {
   text-wrap: balance;
+}
+
+/* Category and goal chips take a hue (--hue). The soft background + dark text
+   pair only reads on a light surface, so dark mode gets its own pair. */
+@layer components {
+  .hue-chip {
+    background: hsl(calc(var(--hue, 220) * 1) 60% 94%);
+    color: hsl(calc(var(--hue, 220) * 1) 50% 36%);
+  }
+  html.dark .hue-chip {
+    background: hsl(calc(var(--hue, 220) * 1) 42% 27%);
+    color: hsl(calc(var(--hue, 220) * 1) 85% 80%);
+  }
 }
