@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
 import { privateJson } from '../auth'
+import { ensureStarterCategories } from '../seed'
 import { id, mapCategory, monthKey, nextMonth, now } from '../db'
 import type { AppContext } from '../env'
 
@@ -11,6 +12,7 @@ function monthOf(value: string | undefined): string {
 }
 
 categories.get('/', async (c) => {
+  await ensureStarterCategories(c.get('db'), c.get('user').sub)
   const month = monthOf(c.req.query('month'))
   const start = `${month}-01`
   const end = nextMonth(month)
@@ -37,6 +39,17 @@ function clean(input: CategoryInput, existing?: Record<string, unknown>) {
   const hue = Math.min(359, Math.max(0, Math.round(Number(input.hue ?? existing?.hue ?? 220) || 0)))
   return { name, budget, hue }
 }
+
+// Remet les budgets de toutes les catégories à zéro. Les catégories restent.
+categories.post('/budgets/reset', async (c) => {
+  const db = c.get('db')
+  const owner = c.get('user').sub
+  const changed = await db
+    .prepare(`UPDATE categories SET budget = 0, updated_at = ? WHERE owner_sub = ? AND budget > 0`)
+    .bind(now(), owner)
+    .run()
+  return privateJson(c, { ok: true, changed: Number(changed.meta.changes ?? 0) })
+})
 
 categories.post('/', async (c) => {
   const db = c.get('db')
