@@ -186,7 +186,6 @@ accounts.get('/google', (c) => {
   const target = new URL(GOOGLE_AUTH)
   target.searchParams.set('client_id', c.env.GOOGLE_CLIENT_ID!)
   target.searchParams.set('redirect_uri', `${origin}/api/auth/google/callback`)
-  target.searchParams.set('redirect_uri', `${origin}/api/auth/google/callback`)
   target.searchParams.set('response_type', 'code')
   target.searchParams.set('scope', 'openid email profile')
   target.searchParams.set('state', state)
