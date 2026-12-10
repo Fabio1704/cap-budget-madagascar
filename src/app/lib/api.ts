@@ -40,21 +40,18 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   return (await response.json()) as T
 }
 
-// Backup: downloads the JSON copy of the current space as a file.
-export async function downloadBackup(): Promise<void> {
-  const response = await fetch('/api/export', { credentials: 'same-origin' })
-  if (!response.ok) throw new ApiError(response.status, 'La sauvegarde n’a pas pu être créée.')
-  const disposition = response.headers.get('content-disposition') ?? ''
-  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'cap-sauvegarde.json'
-  const url = URL.createObjectURL(await response.blob())
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
+// Queries
+
+export interface AuthStatus {
+  mode: 'freebuff' | 'development' | 'off'
+  database: boolean
+  accounts: boolean
+  google: boolean
+  email: boolean
 }
 
-// Queries
+export const useAuthStatus = () =>
+  useQuery({ queryKey: ['auth-status'], queryFn: () => api<AuthStatus>('/auth/status'), staleTime: 60_000, retry: false })
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me'), retry: false, staleTime: 60_000 })
 export const useOverview = () => useQuery({ queryKey: ['overview'], queryFn: () => api<Overview>('/overview') })
