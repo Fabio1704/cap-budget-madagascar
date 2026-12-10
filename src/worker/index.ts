@@ -15,7 +15,14 @@ const app = new Hono<AppContext>()
 app.get('/api/auth/status', (c) => {
   const mode = authMode(c.env, c.req.raw)
   c.header('Cache-Control', 'private, no-store')
-  return c.json({ mode, database: Boolean(c.env.DB), accounts: true })
+  return c.json({
+    mode,
+    database: Boolean(c.env.DB),
+    accounts: true,
+    // The sign-in page shows a button only when the site can use it.
+    google: Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
+    email: Boolean(c.env.BREVO_API_KEY || c.env.RESEND_API_KEY),
+  })
 })
 
 app.get('/api/health', (c) => c.json({ ok: true }))
