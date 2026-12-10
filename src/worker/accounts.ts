@@ -15,7 +15,7 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 export const isValidEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
 export const PASSWORD_MIN = 8
 
-const randomToken = () => {
+export const randomToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
