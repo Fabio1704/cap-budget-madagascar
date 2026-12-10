@@ -73,6 +73,16 @@ const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS sessions_account ON sessions(account_id)`,
   `CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at)`,
+  // One row per "mot de passe oublié" e-mail. Only a hash of the link token is
+  // kept, so a database copy cannot be used to reset a password.
+  `CREATE TABLE IF NOT EXISTS password_resets (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS password_resets_account ON password_resets(account_id)`,
   `CREATE TABLE IF NOT EXISTS login_throttle (
     key TEXT PRIMARY KEY,
     attempts INTEGER NOT NULL,
