@@ -4,8 +4,8 @@ import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { Button, Input } from '../components/ui'
-import { api } from '../lib/api'
+import { Button, Input, ThemeToggle } from '../components/ui'
+import { api, useAuthStatus } from '../lib/api'
 
 type Mode = 'register' | 'login'
 
@@ -19,15 +19,18 @@ function AuthLayout({ title, intro, children, footer }: { title: string; intro: 
       <div className="flex flex-col justify-between p-8 sm:p-12">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-[10px] bg-fg text-white">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-strong text-on-strong">
               <PiggyBank className="size-4.5" />
             </span>
             <span className="text-[15px] font-semibold tracking-tight">Cap</span>
           </Link>
-          <Link to="/" className="inline-flex items-center gap-1 text-[12.5px] text-muted hover:text-fg">
-            <ArrowLeft className="size-3.5" />
-            Accueil
-          </Link>
+          <span className="flex items-center gap-1">
+            <ThemeToggle />
+            <Link to="/" className="inline-flex items-center gap-1 text-[12.5px] text-muted hover:text-fg">
+              <ArrowLeft className="size-3.5" />
+              Accueil
+            </Link>
+          </span>
         </div>
 
         <motion.div
@@ -118,10 +121,37 @@ function useSubmit(mode: Mode) {
   return { error, pending, submit }
 }
 
+// One click, handled by the Worker: it opens Google, then comes back here.
+function GoogleButton() {
+  return (
+    <>
+      <a
+        href="/api/auth/google"
+        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-control border border-line bg-surface px-4 text-[13.5px] font-medium transition hover:bg-surface-2"
+      >
+        <svg viewBox="0 0 24 24" className="size-4.5" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+          <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24Z" />
+          <path fill="#FBBC05" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.6V6.8H1.4a12 12 0 0 0 0 10.7l4-3Z" />
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A11.6 11.6 0 0 0 12 0 12 12 0 0 0 1.4 6.8l4 3.1A7 7 0 0 1 12 4.8Z" />
+        </svg>
+        Continuer avec Google
+      </a>
+      <div className="my-4 flex items-center gap-3 text-[12px] text-faint">
+        <span className="h-px flex-1 bg-line" />
+        ou
+        <span className="h-px flex-1 bg-line" />
+      </div>
+    </>
+  )
+}
+
 export function SignIn() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { error, pending, submit } = useSubmit('login')
+  const status = useAuthStatus()
+  const oauthError = new URLSearchParams(window.location.search).get('erreur')
 
   return (
     <AuthLayout
@@ -143,6 +173,7 @@ export function SignIn() {
         }}
         className="mt-6 flex flex-col gap-3.5"
       >
+        {status.data?.google && <GoogleButton />}
         <label className="block" htmlFor="login-email">
           <span className="mb-1.5 block text-[13px] font-medium">Adresse e-mail</span>
           <Input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.mg" />
@@ -159,13 +190,23 @@ export function SignIn() {
             placeholder="Votre mot de passe"
           />
         </label>
-        {error && <p className="text-[13px] text-danger">{error}</p>}
+        {(error || oauthError) && (
+          <p className="text-[13px] text-danger">
+            {error ?? 'La connexion Google n’a pas abouti. Réessayez, ou utilisez votre mot de passe.'}
+          </p>
+        )}
         <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
           Se connecter
           {!pending && <ArrowRight />}
         </Button>
       </form>
-      <p className="mt-4 text-[12.5px] leading-relaxed text-faint">Un mot de passe oublié ne peut pas être réinitialisé automatiquement : notez-le.</p>
+      <p className="mt-4 text-[12.5px] leading-relaxed text-faint">
+        Mot de passe oublié ?{' '}
+        <Link to="/mot-de-passe-oublie" className="font-medium text-fg underline underline-offset-2">
+          Recevez un lien par e-mail
+        </Link>
+        .
+      </p>
     </AuthLayout>
   )
 }
