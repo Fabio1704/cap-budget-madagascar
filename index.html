@@ -3,8 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f6f7" />
+    <script>
+      // Set the theme before the first paint, so a dark page never flashes white.
+      try {
+        var choice = localStorage.getItem('cap-theme')
+        var dark = choice === 'dark' || ((!choice || choice === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d10')
+        }
+      } catch (error) {}
+    </script>
     <meta name="description" content="Cap — suivez vos dépenses, vos budgets et vos objectifs d’épargne en ariary (Madagascar)." />
     <title>Cap — Budget en ariary, dépenses et épargne</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
