@@ -52,6 +52,7 @@ export function ResetPassword() {
 
   return (
     <AuthExperience
+      hideBottomline
       title={title}
       intro={intro}
       visualTitle={token ? 'Votre espace reste à vous.' : 'Retrouvons l’accès à vos projets.'}
