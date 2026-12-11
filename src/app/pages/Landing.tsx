@@ -135,7 +135,6 @@ export function Landing() {
           <div className="hero-grain" aria-hidden="true" />
           <div className="hero-inner">
             <motion.div className="hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-              <p className="hero-location"><span className="location-dot" /> FAIT POUR MADAGASCAR <span className="location-line" /> MGA · ARIARY</p>
               <h1>Votre argent.<br /><span>Votre cap.</span></h1>
               <p className="hero-description">Voyez clairement ce que vous gagnez, dépensez et mettez de côté. Chaque mois, un peu plus près de vos projets.</p>
               <div className="hero-actions">
