@@ -1,19 +1,37 @@
 .cap-logo-image {
+  position: relative;
   display: block;
   flex: 0 0 auto;
-  height: auto;
-  object-fit: contain;
-  background: transparent;
 }
 
-.cap-logo-landing { width: 108px; }
-.cap-logo-footer { width: 82px; }
-.cap-logo-shell { width: 68px; }
-.cap-logo-auth-visual { width: 102px; }
-.cap-logo-auth-form { width: 84px; }
+.cap-logo-original {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 
-html:not(.dark) .cap-logo-on-light { filter: brightness(.16) saturate(1.4); }
+.cap-logo-monochrome { display: none; }
+
+html:not(.dark) .cap-logo-on-light .cap-logo-original { visibility: hidden; }
+
+html:not(.dark) .cap-logo-on-light .cap-logo-monochrome {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: #123f36;
+  mask: url('/cap-logo.webp') center / 100% 100% no-repeat;
+  -webkit-mask: url('/cap-logo.webp') center / 100% 100% no-repeat;
+}
+
+.cap-logo-landing { width: 108px; height: 58px; }
+.cap-logo-footer { width: 82px; height: 44px; }
+.cap-logo-shell { width: 68px; height: 37px; }
+.cap-logo-auth-visual { width: 102px; height: 55px; }
+.cap-logo-auth-form { width: 84px; height: 45px; }
 
 @media (max-width: 640px) {
-  .cap-logo-landing { width: 92px; }
+  .cap-logo-landing { width: 92px; height: 50px; }
 }

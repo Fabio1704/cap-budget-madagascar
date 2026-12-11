@@ -5,5 +5,10 @@ type CapLogoProps = {
 }
 
 export function CapLogo({ className }: CapLogoProps) {
-  return <img src="/cap-logo.webp" alt="Cap" width={384} height={207} className={className} />
+  return (
+    <span className={className} role="img" aria-label="Cap">
+      <img src="/cap-logo.webp" width={384} height={207} alt="" aria-hidden="true" className="cap-logo-original" />
+      <span aria-hidden="true" className="cap-logo-monochrome" />
+    </span>
+  )
 }
