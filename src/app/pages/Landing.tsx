@@ -9,10 +9,10 @@ import { BankCard } from '../components/BankCard'
 import { ThemeToggle } from '../components/ui'
 
 const features = [
-  { icon: Wallet, title: 'Dépenses et revenus', text: 'Notez ce qui entre et ce qui sort. Cap calcule les totaux du mois.', image: '/media/card-payment.jpg', alt: 'Paiement par carte au comptoir' },
-  { icon: BarChart3, title: 'Budgets à votre rythme', text: 'Choisissez vos montants par catégorie. Chaque budget commence à zéro.', image: '/media/budget-planning.jpg', alt: 'Calculatrice et documents de planification budgétaire' },
-  { icon: Target, title: 'Objectifs d’épargne', text: 'Suivez un projet, un voyage ou votre réserve de sécurité.', image: '/media/savings-goal.jpg', alt: 'Une jeune pousse grandit au milieu de pièces' },
-  { icon: Smartphone, title: 'Sur vos appareils', text: 'Retrouvez votre espace personnel sur téléphone et ordinateur.', image: '/media/mobile-banking.jpg', alt: 'Paiement en ligne avec une carte et un ordinateur' },
+  { icon: Wallet, title: 'Dépenses et revenus', text: 'Notez ce qui entre et ce qui sort. Cap calcule les totaux du mois.', image: '/media/ariary-billets.webp', alt: 'Billets de différentes valeurs en ariary malgache' },
+  { icon: BarChart3, title: 'Budgets à votre rythme', text: 'Choisissez vos montants par catégorie. Chaque budget commence à zéro.', image: '/media/budget-calculator.webp', alt: 'Une personne prépare un budget avec une calculatrice' },
+  { icon: Target, title: 'Objectifs d’épargne', text: 'Suivez un projet, un voyage ou votre réserve de sécurité.', image: '/media/epargne-ariary.webp', alt: 'Billets en ariary malgache mis de côté' },
+  { icon: Smartphone, title: 'Sur vos appareils', text: 'Retrouvez votre espace personnel sur téléphone et ordinateur.', image: '/media/cartes-paiement.webp', alt: 'Deux cartes bancaires utilisées pour un paiement' },
 ]
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -69,9 +69,9 @@ function MoneyStory({ containerRef }: { containerRef: React.RefObject<HTMLDivEle
   const progressScale = useTransform(scrollYProgress, [0, 1], [0.03, 1])
 
   const stories = [
-    { image: '/media/card-payment.jpg', alt: 'Paiement par carte au comptoir', label: 'MOUVEMENTS DU QUOTIDIEN', title: <>Chaque dépense<br />trouve sa <em>place.</em></>, text: 'Notez vos achats et vos revenus au fil du mois. Vous voyez ce qui entre et ce qui sort, au même endroit.' },
-    { image: '/media/budget-planning.jpg', alt: 'Documents et calculatrice pour organiser un budget', label: 'VOTRE PLAN DU MOIS', title: <>Donnez un rôle<br />à chaque <em>ariary.</em></>, text: 'Fixez vous-même vos budgets par catégorie. Ils commencent à zéro et évoluent selon vos choix.' },
-    { image: '/media/savings-goal.jpg', alt: 'Une jeune pousse grandit parmi des pièces', label: 'CAP SUR VOS PROJETS', title: <>Un peu à la fois,<br />vous allez <em>plus loin.</em></>, text: 'Créez un objectif d’épargne, suivez votre progression et gardez le cap sur ce qui compte pour vous.' },
+    { image: '/media/ariary-billets.webp', alt: 'Billets de différentes valeurs en ariary malgache', label: 'MOUVEMENTS DU QUOTIDIEN', title: <>Chaque dépense<br />trouve sa <em>place.</em></>, text: 'Notez vos achats et vos revenus au fil du mois. Vous voyez ce qui entre et ce qui sort, au même endroit.' },
+    { image: '/media/budget-calculator.webp', alt: 'Une personne prépare un budget avec une calculatrice', label: 'VOTRE PLAN DU MOIS', title: <>Donnez un rôle<br />à chaque <em>ariary.</em></>, text: 'Fixez vous-même vos budgets par catégorie. Ils commencent à zéro et évoluent selon vos choix.' },
+    { image: '/media/epargne-ariary.webp', alt: 'Billets en ariary malgache mis de côté', label: 'CAP SUR VOS PROJETS', title: <>Un peu à la fois,<br />vous allez <em>plus loin.</em></>, text: 'Créez un objectif d’épargne, suivez votre progression et gardez le cap sur ce qui compte pour vous.' },
   ]
   const imageOpacity = [firstImage, secondImage, thirdImage]
   const textOpacity = [firstText, secondText, thirdText]
