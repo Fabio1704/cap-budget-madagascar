@@ -40,18 +40,19 @@ function AuthFilm() {
   return <video ref={ref} className="auth-film" poster="/media/online-payment.jpg" aria-hidden="true" autoPlay muted loop playsInline preload="metadata"><source src="/media/online-payment.mp4" type="video/mp4" /></video>
 }
 
-export function AuthExperience({ title, intro, children, footer, visualTitle, visualText }: {
+export function AuthExperience({ title, intro, children, footer, visualTitle, visualText, compact = false }: {
   title: string
   intro: string
   children: ReactNode
   footer: ReactNode
   visualTitle?: string
   visualText?: string
+  compact?: boolean
 }) {
   const reduceMotion = useReducedMotion()
 
   return (
-    <div className="auth-experience">
+    <div className={compact ? 'auth-experience auth-experience-login' : 'auth-experience'}>
       <aside className="auth-visual" aria-label="Cap suit votre budget et votre épargne">
         <AuthFilm />
         <div className="auth-visual-shade" />

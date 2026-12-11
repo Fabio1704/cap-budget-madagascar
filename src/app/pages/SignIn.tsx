@@ -71,6 +71,7 @@ export function SignIn() {
 
   return (
     <AuthExperience
+      compact
       title="Bon retour sur Cap"
       intro="Connectez-vous pour retrouver vos dépenses, budgets et objectifs."
       visualTitle="Retrouvez votre équilibre."
