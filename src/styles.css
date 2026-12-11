@@ -191,9 +191,9 @@ html.dark {
 
 .bank-card {
   background:
-    radial-gradient(120% 140% at 12% 0%, hsl(162 55% 42% / 0.55), transparent 55%),
-    radial-gradient(120% 160% at 88% 100%, hsl(258 70% 58% / 0.5), transparent 55%),
-    linear-gradient(135deg, hsl(222 38% 16%), hsl(225 34% 11%) 55%, hsl(218 30% 13%));
+    radial-gradient(110% 135% at 4% 0%, hsl(28 100% 55% / 0.34), transparent 52%),
+    radial-gradient(100% 140% at 96% 100%, hsl(16 95% 48% / 0.26), transparent 58%),
+    linear-gradient(135deg, #171310, #080808 54%, #21130d);
   transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transform-style: preserve-3d;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -207,8 +207,8 @@ html.dark {
   opacity: 0;
   transition: opacity 0.35s ease;
   background:
-    radial-gradient(75% 75% at var(--foil-x, 70%) var(--foil-y, 25%), hsl(168 85% 68% / 0.34), hsl(258 85% 72% / 0.22) 38%, transparent 68%),
-    linear-gradient(115deg, transparent 42%, hsl(190 90% 75% / 0.16) 50%, hsl(320 85% 75% / 0.14) 58%, transparent 68%);
+    radial-gradient(75% 75% at var(--foil-x, 70%) var(--foil-y, 25%), hsl(35 100% 68% / 0.38), hsl(18 95% 58% / 0.24) 38%, transparent 68%),
+    linear-gradient(115deg, transparent 42%, hsl(36 100% 75% / 0.18) 50%, hsl(14 95% 65% / 0.16) 58%, transparent 68%);
   mix-blend-mode: screen;
 }
 
@@ -218,7 +218,7 @@ html.dark {
 }
 
 .bank-card .bank-glow {
-  background: radial-gradient(60% 55% at var(--glow-x, 72%) var(--glow-y, 18%), hsl(0 0% 100% / 0.16), transparent 70%);
+  background: radial-gradient(60% 55% at var(--glow-x, 72%) var(--glow-y, 18%), hsl(30 100% 67% / 0.2), transparent 70%);
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -229,11 +229,13 @@ html.dark {
 }
 
 .bank-card .bank-blob-a {
+  background: hsl(25 95% 55% / .17);
   transform: translate(calc(var(--depth-x, 0px) * -0.6), calc(var(--depth-y, 0px) * -0.6));
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bank-card .bank-blob-b {
+  background: hsl(12 90% 48% / .12);
   transform: translate(calc(var(--depth-x, 0px) * 0.35), calc(var(--depth-y, 0px) * 0.35));
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -301,10 +303,10 @@ html.dark {
 }
 
 .bank-card .bank-glass {
-  background: hsl(0 0% 100% / 0.09);
+  background: hsl(25 45% 40% / 0.13);
   backdrop-filter: blur(14px) saturate(1.25);
   -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  border: 1px solid hsl(0 0% 100% / 0.16);
+  border: 1px solid hsl(31 75% 68% / 0.2);
 }
 
 /* Category and goal chips take a hue (--hue). The soft background + dark text
