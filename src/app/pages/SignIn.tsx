@@ -169,6 +169,7 @@ export function SignUp() {
 
   return (
     <AuthExperience
+      hideBottomline
       title="Créez votre compte"
       intro="Vos dépenses, budgets et objectifs en ariary, gardés sur tous vos appareils."
       visualTitle="Un premier pas vers vos projets."
