@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Info, LayoutDashboard, LogOut, Menu as MenuIcon, PiggyBank, Search, Settings, Target, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, Info, LayoutDashboard, LogOut, Menu as MenuIcon, Search, Settings, Target, Wallet, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
@@ -6,6 +6,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { api, useMe } from '../lib/api'
 import { cx } from '../lib/cx'
 import { CommandPalette } from './CommandPalette'
+import { CapLogo } from './CapLogo'
 import { Avatar, ThemeToggle } from './ui'
 
 const links = [
@@ -40,9 +41,7 @@ export function Shell() {
   const sidebar = (
     <div className="flex h-full flex-col px-3 py-3">
       <div className="flex h-11 items-center gap-2.5 px-2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-strong text-on-strong">
-          <PiggyBank className="size-4.5" />
-        </span>
+        <CapLogo className="cap-logo-image cap-logo-shell cap-logo-on-light" />
         <span className="min-w-0">
           <span className="block truncate text-[14px] font-semibold tracking-tight">{me?.workspace.name ?? 'Mon budget'}</span>
           <span className="block text-[11.5px] text-faint">Épargne et dépenses</span>

@@ -1,0 +1,19 @@
+.cap-logo-image {
+  display: block;
+  flex: 0 0 auto;
+  height: auto;
+  object-fit: contain;
+  background: transparent;
+}
+
+.cap-logo-landing { width: 108px; }
+.cap-logo-footer { width: 82px; }
+.cap-logo-shell { width: 68px; }
+.cap-logo-auth-visual { width: 102px; }
+.cap-logo-auth-form { width: 84px; }
+
+html:not(.dark) .cap-logo-on-light { filter: brightness(.16) saturate(1.4); }
+
+@media (max-width: 640px) {
+  .cap-logo-landing { width: 92px; }
+}

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, BarChart3, Check, PiggyBank, ShieldCheck, Smartphone, Target, Wallet } from 'lucide-react'
+import { ArrowDown, ArrowRight, BarChart3, Check, ShieldCheck, Smartphone, Target, Wallet } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 const MoneyWorld = lazy(() => import('../components/MoneyWorld'))
 
 import { BankCard } from '../components/BankCard'
+import { CapLogo } from '../components/CapLogo'
 import { ThemeToggle } from '../components/ui'
 
 const features = [
@@ -112,8 +113,7 @@ export function Landing() {
       <header className="landing-nav">
         <div className="landing-nav-inner">
           <Link to="/" className="landing-brand" aria-label="Cap, accueil">
-            <span className="landing-brand-mark"><PiggyBank size={18} /></span>
-            <span>cap<span className="brand-period">.</span></span>
+            <CapLogo className="cap-logo-image cap-logo-landing" />
           </Link>
           <nav className="landing-links" aria-label="Navigation principale">
             <a href="#capabilities">Ce que Cap fait</a>
@@ -177,7 +177,7 @@ export function Landing() {
         <section className="closing-section"><div className="closing-orb" aria-hidden="true" /><Reveal className="closing-content"><p className="section-kicker"><span /> VOTRE PROCHAIN MOIS COMMENCE MAINTENANT</p><h2>Faites de la place<br />pour <em>ce qui compte.</em></h2><Link to="/inscription" className="hero-cta">Créer mon espace gratuitement <ArrowRight size={17} /></Link><p className="closing-note"><Check size={14} /> Gratuit · Privé · En ariary</p></Reveal></section>
       </main>
 
-      <footer className="cap-footer"><Link to="/" className="landing-brand"><span className="landing-brand-mark"><PiggyBank size={16} /></span><span>cap<span className="brand-period">.</span></span></Link><span>Vos finances, en confiance. · Antananarivo, Madagascar</span><div><Link to="/connexion">Connexion</Link><Link to="/inscription">Créer un espace</Link></div></footer>
+      <footer className="cap-footer"><Link to="/" className="landing-brand" aria-label="Cap, accueil"><CapLogo className="cap-logo-image cap-logo-footer" /></Link><span>Vos finances, en confiance. · Antananarivo, Madagascar</span><div><Link to="/connexion">Connexion</Link><Link to="/inscription">Créer un espace</Link></div></footer>
     </div>
   )
 }

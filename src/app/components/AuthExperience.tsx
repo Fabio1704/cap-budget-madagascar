@@ -1,9 +1,10 @@
-import { ArrowLeft, PiggyBank } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { BankCard } from './BankCard'
+import { CapLogo } from './CapLogo'
 import { ThemeToggle } from './ui'
 
 const MoneyWorld = lazy(() => import('./MoneyWorld'))
@@ -58,7 +59,7 @@ export function AuthExperience({ title, intro, children, footer, visualTitle, vi
         <AuthFilm />
         <div className="auth-visual-shade" />
         <Suspense fallback={null}><MoneyWorld /></Suspense>
-        <div className="auth-visual-brand"><Link to="/" aria-label="Cap, accueil"><span className="auth-visual-brand-mark"><PiggyBank size={18} /></span><span className="auth-brand-word">cap<span className="auth-brand-dot">.</span></span></Link><span>FINANCES PERSONNELLES · MADAGASCAR</span></div>
+        <div className="auth-visual-brand"><Link to="/" aria-label="Cap, accueil"><CapLogo className="cap-logo-image cap-logo-auth-visual" /></Link><span>FINANCES PERSONNELLES · MADAGASCAR</span></div>
         <motion.div className="auth-visual-message" initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, delay: .1 }}>
           <p>PLUS DE CLARTÉ, CHAQUE MOIS</p>
           <h2>{visualTitle ?? 'Gardez le cap sur vos projets.'}</h2>
@@ -76,7 +77,7 @@ export function AuthExperience({ title, intro, children, footer, visualTitle, vi
           <ThemeToggle className="auth-theme-toggle" />
         </header>
         <motion.main className="auth-form-content" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55, ease: [.22, 1, .36, 1] }}>
-          <Link to="/" className="auth-form-brand"><span className="auth-form-brand-mark"><PiggyBank size={17} /></span><span className="auth-brand-word">cap<span className="auth-brand-dot">.</span></span></Link>
+          <Link to="/" className="auth-form-brand" aria-label="Cap, accueil"><CapLogo className="cap-logo-image cap-logo-auth-form cap-logo-on-light" /></Link>
           <p className="auth-kicker">VOTRE ESPACE PERSONNEL</p>
           <h1>{title}</h1>
           <p className="auth-intro">{intro}</p>
