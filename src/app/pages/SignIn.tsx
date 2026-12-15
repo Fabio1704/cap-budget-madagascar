@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Database } from 'lucide-react'
+import { ArrowUpRight, Database, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { AuthExperience } from '../components/AuthExperience'
-import { Button, Input } from '../components/ui'
+import { EditorialAuth } from '../components/EditorialAuth'
+import { Magnetic } from '../components/Magnetic'
+import { Input } from '../components/ui'
 import { PasswordInput } from '../components/PasswordInput'
 import { api, useAuthStatus } from '../lib/api'
 
@@ -41,10 +42,7 @@ function useSubmit(mode: Mode) {
 function GoogleButton() {
   return (
     <>
-      <a
-        href="/api/auth/google"
-        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-control border border-line bg-surface px-4 text-[13.5px] font-medium transition hover:bg-surface-2"
-      >
+      <a href="/api/auth/google" className="ed-google">
         <svg viewBox="0 0 24 24" className="size-4.5" aria-hidden="true">
           <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
           <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24Z" />
@@ -53,10 +51,10 @@ function GoogleButton() {
         </svg>
         Continuer avec Google
       </a>
-      <div className="my-4 flex items-center gap-3 text-[12px] text-faint">
-        <span className="h-px flex-1 bg-line" />
+      <div className="ed-sep">
+        <span />
         ou
-        <span className="h-px flex-1 bg-line" />
+        <span />
       </div>
     </>
   )
@@ -70,18 +68,15 @@ export function SignIn() {
   const oauthError = new URLSearchParams(window.location.search).get('erreur')
 
   return (
-    <AuthExperience
-      compact
-      title="Bon retour sur Cap"
+    <EditorialAuth
+      title={<>Bon retour <em>sur Cap.</em></>}
       intro="Connectez-vous pour retrouver vos dépenses, budgets et objectifs."
       visualTitle="Retrouvez votre équilibre."
       visualText="Vos revenus, vos dépenses et votre épargne vous attendent."
       footer={
         <>
           Pas encore de compte ?{' '}
-          <Link to="/inscription" className="font-medium text-fg underline underline-offset-2">
-            Créer un compte
-          </Link>
+          <Link to="/inscription">Créer un compte</Link>
         </>
       }
     >
@@ -90,17 +85,27 @@ export function SignIn() {
           event.preventDefault()
           void submit({ email, password })
         }}
-        className="mt-6 flex flex-col gap-3.5"
+        className="ed-form"
       >
         {status.data?.google && <GoogleButton />}
-        <label className="block" htmlFor="login-email">
-          <span className="mb-1.5 block text-[13px] font-medium">Adresse e-mail</span>
-          <Input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.mg" />
+        <label className="ed-field" htmlFor="login-email">
+          <span className="ed-field-label">Adresse e-mail</span>
+          <Input
+            id="login-email"
+            className="ed-input"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="vous@exemple.mg"
+          />
         </label>
-        <label className="block" htmlFor="login-password">
-          <span className="mb-1.5 block text-[13px] font-medium">Mot de passe</span>
+        <label className="ed-field" htmlFor="login-password">
+          <span className="ed-field-label">Mot de passe</span>
           <PasswordInput
             id="login-password"
+            className="ed-input"
             required
             autoComplete="current-password"
             value={password}
@@ -109,23 +114,20 @@ export function SignIn() {
           />
         </label>
         {(error || oauthError) && (
-          <p role="alert" className="text-[13px] font-medium text-danger">
+          <p role="alert" className="ed-auth-error">
             {error ?? 'La connexion Google n’a pas abouti. Réessayez, ou utilisez votre mot de passe.'}
           </p>
         )}
-        <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
-          Se connecter
-          {!pending && <ArrowRight />}
-        </Button>
+        <Magnetic strength={4} className="ed-submit-wrap">
+          <button type="submit" className="ed-pill ed-submit" disabled={pending}>
+            {pending ? <><Loader2 size={16} className="animate-spin" /> Connexion…</> : <>Se connecter <ArrowUpRight size={16} /></>}
+          </button>
+        </Magnetic>
       </form>
-      <p className="mt-4 text-[12.5px] leading-relaxed text-faint">
-        Mot de passe oublié ?{' '}
-        <Link to="/mot-de-passe-oublie" className="font-medium text-fg underline underline-offset-2">
-          Recevez un lien par e-mail
-        </Link>
-        .
+      <p className="ed-auth-footer">
+        Mot de passe oublié ? <Link to="/mot-de-passe-oublie">Recevez un lien par e-mail</Link>.
       </p>
-    </AuthExperience>
+    </EditorialAuth>
   )
 }
 
@@ -168,18 +170,15 @@ export function SignUp() {
   }
 
   return (
-    <AuthExperience
-      hideBottomline
-      title="Créez votre compte"
+    <EditorialAuth
+      title={<>Créez <em>votre compte.</em></>}
       intro="Vos dépenses, budgets et objectifs en ariary, gardés sur tous vos appareils."
       visualTitle="Un premier pas vers vos projets."
       visualText="Créez votre espace et commencez à suivre votre argent en ariary."
       footer={
         <>
           Vous avez déjà un compte ?{' '}
-          <Link to="/connexion" className="font-medium text-fg underline underline-offset-2">
-            Se connecter
-          </Link>
+          <Link to="/connexion">Se connecter</Link>
         </>
       }
     >
@@ -189,18 +188,28 @@ export function SignUp() {
             event.preventDefault()
             void sendCode()
           }}
-          className="mt-6 flex flex-col gap-3.5"
+          className="ed-form"
         >
-          <label className="block" htmlFor="signup-email">
-            <span className="mb-1.5 block text-[13px] font-medium">Adresse e-mail</span>
-            <Input id="signup-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@gmail.com" />
-            <span className="mt-1.5 block text-[12.5px] leading-relaxed text-muted">Adresse Gmail uniquement, par exemple vous@gmail.com. Nous enverrons un code à 6 chiffres à cette adresse.</span>
+          <label className="ed-field" htmlFor="signup-email">
+            <span className="ed-field-label">Adresse e-mail</span>
+            <Input
+              id="signup-email"
+              className="ed-input"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vous@gmail.com"
+            />
+            <span className="ed-field-hint">Adresse Gmail uniquement, par exemple vous@gmail.com. Nous enverrons un code à 6 chiffres à cette adresse.</span>
           </label>
-          {error && <p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
-          <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
-            Recevoir le code
-            {!pending && <ArrowRight />}
-          </Button>
+          {error && <p role="alert" className="ed-auth-error">{error}</p>}
+          <Magnetic strength={4} className="ed-submit-wrap">
+            <button type="submit" className="ed-pill ed-submit" disabled={pending}>
+              {pending ? <><Loader2 size={16} className="animate-spin" /> Envoi…</> : <>Recevoir le code <ArrowUpRight size={16} /></>}
+            </button>
+          </Magnetic>
         </form>
       ) : (
         <form
@@ -208,15 +217,16 @@ export function SignUp() {
             event.preventDefault()
             void createAccount()
           }}
-          className="mt-6 flex flex-col gap-3.5"
+          className="ed-form"
         >
-          <p className="text-[13px] leading-relaxed text-muted">
-            Nous avons envoyé un code à 6 chiffres à <strong className="text-fg">{email}</strong>. Il est valable 15 minutes.
+          <p className="ed-auth-note">
+            Nous avons envoyé un code à 6 chiffres à <strong style={{ color: 'var(--ed-ink)', fontWeight: 500 }}>{email}</strong>. Il est valable 15 minutes.
           </p>
-          <label className="block" htmlFor="signup-code">
-            <span className="mb-1.5 block text-[13px] font-medium">Code reçu par e-mail</span>
+          <label className="ed-field" htmlFor="signup-code">
+            <span className="ed-field-label">Code reçu par e-mail</span>
             <Input
               id="signup-code"
+              className="ed-input"
               required
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -226,14 +236,15 @@ export function SignUp() {
               placeholder="123456"
             />
           </label>
-          <label className="block" htmlFor="signup-name">
-            <span className="mb-1.5 block text-[13px] font-medium">Votre nom</span>
-            <Input id="signup-name" autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Rakoto" />
+          <label className="ed-field" htmlFor="signup-name">
+            <span className="ed-field-label">Votre nom</span>
+            <Input id="signup-name" className="ed-input" autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Rakoto" />
           </label>
-          <label className="block" htmlFor="signup-password">
-            <span className="mb-1.5 block text-[13px] font-medium">Mot de passe</span>
+          <label className="ed-field" htmlFor="signup-password">
+            <span className="ed-field-label">Mot de passe</span>
             <PasswordInput
               id="signup-password"
+              className="ed-input"
               required
               minLength={8}
               autoComplete="new-password"
@@ -242,25 +253,26 @@ export function SignUp() {
               placeholder="8 caractères au moins"
             />
           </label>
-          {error && <p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
-          <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
-            Créer mon compte
-            {!pending && <ArrowRight />}
-          </Button>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
-            <button type="button" className="font-medium text-muted underline underline-offset-2 hover:text-fg" onClick={() => void sendCode()} disabled={pending}>
+          {error && <p role="alert" className="ed-auth-error">{error}</p>}
+          <Magnetic strength={4} className="ed-submit-wrap">
+            <button type="submit" className="ed-pill ed-submit" disabled={pending}>
+              {pending ? <><Loader2 size={16} className="animate-spin" /> Création…</> : <>Créer mon compte <ArrowUpRight size={16} /></>}
+            </button>
+          </Magnetic>
+          <div className="ed-inline-actions">
+            <button type="button" onClick={() => void sendCode()} disabled={pending}>
               Renvoyer le code
             </button>
-            <button type="button" className="font-medium text-muted underline underline-offset-2 hover:text-fg" onClick={() => { setStep('email'); setError(null) }} disabled={pending}>
+            <button type="button" onClick={() => { setStep('email'); setError(null) }} disabled={pending}>
               Changer d’adresse
             </button>
           </div>
         </form>
       )}
-      <p className="mt-4 text-[12.5px] leading-relaxed text-faint">
+      <p className="ed-auth-note">
         Un espace invité de ce navigateur est repris automatiquement si vous en avez un.
       </p>
-    </AuthExperience>
+    </EditorialAuth>
   )
 }
 

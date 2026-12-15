@@ -1,9 +1,10 @@
-import { KeyRound, Mail } from 'lucide-react'
+import { Loader2, ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { AuthExperience } from '../components/AuthExperience'
-import { Button, Input } from '../components/ui'
+import { EditorialAuth } from '../components/EditorialAuth'
+import { Magnetic } from '../components/Magnetic'
+import { Input } from '../components/ui'
 import { PasswordInput } from '../components/PasswordInput'
 import { api } from '../lib/api'
 
@@ -45,87 +46,97 @@ export function ResetPassword() {
     }
   }
 
-  const title = token ? 'Nouveau mot de passe' : 'Mot de passe oublié'
+  const title = token ? <>Nouveau <em>mot de passe.</em></> : <>Mot de passe <em>oublié&nbsp;?</em></>
   const intro = token
     ? 'Choisissez un nouveau mot de passe. Toutes les anciennes connexions seront fermées.'
     : 'Entrez l’adresse de votre compte. Nous vous envoyons un lien pour choisir un nouveau mot de passe.'
 
   return (
-    <AuthExperience
-      hideBottomline
+    <EditorialAuth
       title={title}
       intro={intro}
       visualTitle={token ? 'Votre espace reste à vous.' : 'Retrouvons l’accès à vos projets.'}
       visualText="Vos données financières restent privées et protégées."
-      footer={<>Vous avez déjà accès ? <Link to="/connexion" className="font-medium text-fg underline underline-offset-2">Se connecter</Link></>}
+      footer={
+        <>
+          Vous avez déjà accès ?{' '}
+          <Link to="/connexion">Se connecter</Link>
+        </>
+      }
     >
-        <div className="mb-4 grid size-10 place-items-center rounded-control bg-accent-soft text-accent">
-          {token ? <KeyRound className="size-4.5" /> : <Mail className="size-4.5" />}
-        </div>
-
-        {token ? (
-          done ? (
-            <div className="mt-6 rounded-[14px] bg-bg p-4">
-              <p className="text-[13.5px] font-medium">Mot de passe changé.</p>
-              <p className="mt-1 text-[13px] text-muted">Vous pouvez vous connecter avec le nouveau.</p>
-              <Link to="/connexion" className="mt-3 inline-block text-[13px] font-medium underline underline-offset-2">
-                Se connecter
-              </Link>
-            </div>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                void change({ token, password })
-              }}
-              className="mt-6 flex flex-col gap-3.5"
-            >
-              <label className="block" htmlFor="reset-password">
-                <span className="mb-1.5 block text-[13px] font-medium">Nouveau mot de passe</span>
-                <PasswordInput
-                  id="reset-password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="8 caractères au moins"
-                />
-              </label>
-              {error && <p className="text-[13px] text-danger">{error}</p>}
-              <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
-                Changer le mot de passe
-              </Button>
-            </form>
-          )
-        ) : sent ? (
-          <div className="mt-6 rounded-[14px] bg-bg p-4">
-            <p className="text-[13.5px] font-medium">Regardez votre boîte e-mail.</p>
-            <p className="mt-1 text-[13px] text-muted">
-              Si un compte existe avec cette adresse, le lien arrive dans une minute. Il reste valable une heure.
-            </p>
-            <Link to="/connexion" className="mt-3 inline-block text-[13px] font-medium underline underline-offset-2">
-              Retour à la connexion
-            </Link>
+      {token ? (
+        done ? (
+          <div className="ed-notice">
+            <strong>Mot de passe changé.</strong>
+            <p>Vous pouvez vous connecter avec le nouveau.</p>
+            <Link to="/connexion">Se connecter</Link>
           </div>
         ) : (
           <form
             onSubmit={(event) => {
               event.preventDefault()
-              void send({ email })
+              void change({ token, password })
             }}
-            className="mt-6 flex flex-col gap-3.5"
+            className="ed-form"
           >
-            <label className="block" htmlFor="reset-email">
-              <span className="mb-1.5 block text-[13px] font-medium">Adresse e-mail du compte</span>
-              <Input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.mg" />
+            <label className="ed-field" htmlFor="reset-password">
+              <span className="ed-field-label">Nouveau mot de passe</span>
+              <PasswordInput
+                id="reset-password"
+                className="ed-input"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="8 caractères au moins"
+              />
             </label>
-            {error && <p className="text-[13px] text-danger">{error}</p>}
-            <Button variant="primary" type="submit" loading={pending} className="mt-1 w-full">
-              Envoyer le lien
-            </Button>
+            {error && <p role="alert" className="ed-auth-error">{error}</p>}
+            <Magnetic strength={4} className="ed-submit-wrap">
+              <button type="submit" className="ed-pill ed-submit" disabled={pending}>
+                {pending ? <><Loader2 size={16} className="animate-spin" /> Enregistrement…</> : <>Changer le mot de passe <ArrowUpRight size={16} /></>}
+              </button>
+            </Magnetic>
           </form>
-        )}
-    </AuthExperience>
+        )
+      ) : sent ? (
+        <div className="ed-notice">
+          <strong>Regardez votre boîte e-mail.</strong>
+          <p>
+            Si un compte existe avec cette adresse, le lien arrive dans une minute. Il reste valable une heure.
+          </p>
+          <Link to="/connexion">Retour à la connexion</Link>
+        </div>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void send({ email })
+          }}
+          className="ed-form"
+        >
+          <label className="ed-field" htmlFor="reset-email">
+            <span className="ed-field-label">Adresse e-mail du compte</span>
+            <Input
+              id="reset-email"
+              className="ed-input"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vous@exemple.mg"
+            />
+          </label>
+          {error && <p role="alert" className="ed-auth-error">{error}</p>}
+          <Magnetic strength={4} className="ed-submit-wrap">
+            <button type="submit" className="ed-pill ed-submit" disabled={pending}>
+              {pending ? <><Loader2 size={16} className="animate-spin" /> Envoi…</> : <>Envoyer le lien <ArrowUpRight size={16} /></>}
+            </button>
+          </Magnetic>
+        </form>
+      )}
+    </EditorialAuth>
   )
 }
