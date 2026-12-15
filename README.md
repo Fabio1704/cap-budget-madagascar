@@ -89,3 +89,16 @@ passe (une valeur aléatoire), donc seul Google peut l'ouvrir ensuite.
 Chaque route `/api/*` exige un utilisateur connecté et filtre par `owner_sub`.
 Les mutations doivent être same-origin (`isSameOriginRequest`). Les réponses
 personnelles sont `Cache-Control: private, no-store`.
+
+## Brouillon de bienvenue Brew
+
+`scripts/brew-welcome-draft.ts` est un client MCP minimal vers
+`https://brew.new/api/mcp` (API par clé : `Authorization: Bearer`). Il lit
+`BREW_API_KEY` (Brew → Settings → API, à poser dans `.env`), liste les outils et
+la portée de la connexion, attend que la marque soit prête, crée **un** brouillon
+d'e-mail de bienvenue avec `create_email`, suit la génération avec `get_email`
+et affiche le lien de relecture Brew. Rien n'est envoyé, publié ni programmé.
+
+```sh
+bun run brew:draft   # BREW_BRAND_ID=... pour choisir la marque
+```
