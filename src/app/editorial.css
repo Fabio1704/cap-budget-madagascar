@@ -340,6 +340,12 @@ html.dark .ed-pill:hover {
   gap: 12px;
   margin-top: 34px;
 }
+.ed-install-ios {
+  margin-top: 16px;
+  color: var(--ed-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
 .ed-hero-meta {
   display: flex;
   align-items: center;
