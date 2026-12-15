@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { CapLogo } from '../components/CapLogo'
@@ -26,6 +26,54 @@ const gallery = [
 ]
 
 const PARALLAX = [18, 8, 0, -8, -18]
+
+// The browser's install prompt is not a typed DOM event yet.
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+
+function isInstalled() {
+  return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
+
+// Shows the install button only when the browser offers an install prompt.
+// iPhone and iPad never send that event, so they get a short hint instead.
+function useInstallPrompt() {
+  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null)
+  const [ios, setIos] = useState(false)
+
+  useEffect(() => {
+    if (isInstalled()) return
+    const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    if (isiOS) setIos(true)
+
+    const onPrompt = (event: Event) => {
+      event.preventDefault()
+      setPromptEvent(event as InstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setPromptEvent(null)
+      setIos(false)
+    }
+    window.addEventListener('beforeinstallprompt', onPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const install = useCallback(async () => {
+    if (!promptEvent) return
+    await promptEvent.prompt()
+    await promptEvent.userChoice.catch(() => null)
+    // A prompt can only be used once; the browser sends a new one if needed.
+    setPromptEvent(null)
+  }, [promptEvent])
+
+  return { canInstall: promptEvent !== null, ios, install }
+}
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion()
@@ -124,6 +172,7 @@ export function Landing() {
   const heroRef = useRef<HTMLElement>(null)
   const galleryRef = useRef<HTMLElement>(null)
   const [active, setActive] = useState(2)
+  const { canInstall, ios, install } = useInstallPrompt()
 
   const heroScroll = useScroll({ container: scrollRef, target: heroRef, offset: ['start start', 'end start'] })
   const galleryScroll = useScroll({ container: scrollRef, target: galleryRef, offset: ['start end', 'end start'] })
@@ -208,7 +257,20 @@ export function Landing() {
                   <ArrowRight size={16} />
                 </a>
               </Magnetic>
+              {canInstall && (
+                <Magnetic>
+                  <button type="button" className="ed-pill ed-pill-ghost" onClick={() => void install()}>
+                    Installer l'application
+                    <Download size={16} />
+                  </button>
+                </Magnetic>
+              )}
             </motion.div>
+            {ios && (
+              <motion.p className="ed-install-ios" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: 0.5 }}>
+                Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ».
+              </motion.p>
+            )}
             <motion.div className="ed-hero-meta" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.6 }}>
               <span /> Ariary · MGA <span /> Espace privé <span /> Sans publicité
             </motion.div>
