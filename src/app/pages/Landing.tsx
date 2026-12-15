@@ -1,183 +1,345 @@
-import { ArrowDown, ArrowRight, BarChart3, Check, ShieldCheck, Smartphone, Target, Wallet } from 'lucide-react'
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-const MoneyWorld = lazy(() => import('../components/MoneyWorld'))
-
-import { BankCard } from '../components/BankCard'
 import { CapLogo } from '../components/CapLogo'
+import { Magnetic } from '../components/Magnetic'
 import { ThemeToggle } from '../components/ui'
 
-const features = [
-  { icon: Wallet, title: 'Dépenses et revenus', text: 'Notez ce qui entre et ce qui sort. Cap calcule les totaux du mois.', image: '/media/ariary-billets.webp', alt: 'Billets de différentes valeurs en ariary malgache' },
-  { icon: BarChart3, title: 'Budgets à votre rythme', text: 'Choisissez vos montants par catégorie. Chaque budget commence à zéro.', image: '/media/budget-calculator.webp', alt: 'Une personne prépare un budget avec une calculatrice' },
-  { icon: Target, title: 'Objectifs d’épargne', text: 'Suivez un projet, un voyage ou votre réserve de sécurité.', image: '/media/epargne-ariary.webp', alt: 'Billets en ariary malgache mis de côté' },
-  { icon: Smartphone, title: 'Sur vos appareils', text: 'Retrouvez votre espace personnel sur téléphone et ordinateur.', image: '/media/cartes-paiement.webp', alt: 'Deux cartes bancaires utilisées pour un paiement' },
+// Three.js and GSAP stay out of the first download: the scene arrives only on
+// the home page, and the page reads fine while it loads.
+const ScrollWorld = lazy(() => import('../components/ScrollWorld').then((module) => ({ default: module.ScrollWorld })))
+
+// White editorial home page: a fading hero, a sentence with a clip inside it,
+// then five arch-shaped pictures. The inner panel scrolls, so the parallax
+// reads from that panel and not from the window.
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
+
+const gallery = [
+  { image: '/media/cartes-paiement.webp', alt: 'Deux cartes bancaires posées côte à côte', label: 'Cartes et paiements', text: 'Vos cartes et vos achats, notés au même endroit.', height: '56%' },
+  { image: '/media/ariary-billets.webp', alt: 'Billets de différentes valeurs en ariary malgache', label: 'Dépenses du quotidien', text: 'Ce qui entre et ce qui sort, en ariary, chaque mois.', height: '74%' },
+  { image: '/media/online-payment.jpg', alt: 'Un paiement en ligne en cours sur un ordinateur', label: 'Votre mois en un regard', text: 'Revenus, dépenses et épargne dans une seule vue claire.', height: '100%' },
+  { image: '/media/budget-calculator.webp', alt: 'Une personne prépare un budget avec une calculatrice', label: 'Budgets par catégorie', text: 'Vous fixez les montants. Chaque budget part de zéro.', height: '74%' },
+  { image: '/media/epargne-ariary.webp', alt: 'Billets en ariary malgache mis de côté', label: 'Objectifs d’épargne', text: 'Un projet, un voyage, une réserve : suivez la progression.', height: '56%' },
 ]
+
+const PARALLAX = [18, 8, 0, -8, -18]
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion()
   return (
-    <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}>
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: 22 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 0.75, delay, ease: EASE }}
+    >
       {children}
     </motion.div>
   )
 }
 
-function HeroFilm() {
-  const videoRef = useRef<HTMLVideoElement>(null)
+// Words rise one after another when the line enters the screen.
+function RiseLine({ text, className, inline = false }: { text: string; className?: string; inline?: boolean }) {
   const reduce = useReducedMotion()
+  return (
+    <motion.span
+      className={className}
+      initial={reduce ? false : 'hidden'}
+      whileInView="show"
+      viewport={{ once: true, amount: 0.5 }}
+      variants={{ show: { transition: { staggerChildren: 0.055 } } }}
+      style={{ display: inline ? 'inline' : 'block' }}
+    >
+      {text.split(' ').map((word, index, words) => (
+        <Fragment key={`${word}-${index}`}>
+          <motion.span
+            style={{ display: 'inline-block', willChange: 'transform' }}
+            variants={{ hidden: { opacity: 0, y: '0.55em' }, show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: EASE } } }}
+          >
+            {word}
+          </motion.span>
+          {index < words.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </motion.span>
+  )
+}
+
+function HeroFilm() {
+  const reduce = useReducedMotion()
+  const filmRef = useRef<HTMLVideoElement>(null)
+
+  // Some browsers hold the autoplay until the first tap or key press.
   useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let visible = true
-    const sync = () => {
-      if (media.matches || document.hidden || !visible) video.pause()
-      else void video.play().catch(() => {})
+    const video = filmRef.current
+    if (!video || reduce) return
+    const play = () => {
+      if (video.paused) void video.play().catch(() => {})
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry?.isIntersecting ?? true
-      sync()
-    }, { threshold: 0.1 })
-    observer.observe(video)
-    media.addEventListener('change', sync)
-    document.addEventListener('visibilitychange', sync)
-    if (!reduce) sync()
+    play()
+    window.addEventListener('pointerdown', play, { once: true })
+    window.addEventListener('keydown', play, { once: true })
     return () => {
-      observer.disconnect()
-      media.removeEventListener('change', sync)
-      document.removeEventListener('visibilitychange', sync)
-      video.pause()
+      window.removeEventListener('pointerdown', play)
+      window.removeEventListener('keydown', play)
     }
   }, [reduce])
 
-  return <video ref={videoRef} className="hero-film" aria-hidden="true" poster="/media/online-payment.jpg" autoPlay muted loop playsInline preload="metadata"><source src="/media/online-payment.mp4" type="video/mp4" /></video>
+  return (
+    <>
+      <img src="/media/hero-film-poster.jpg" alt="" loading="eager" />
+      {!reduce && (
+        <video ref={filmRef} autoPlay muted loop playsInline preload="metadata" poster="/media/hero-film-poster.jpg" aria-hidden="true">
+          <source src="/media/hero-film.mp4" type="video/mp4" />
+        </video>
+      )}
+    </>
+  )
 }
 
-function MoneyStory({ containerRef }: { containerRef: React.RefObject<HTMLDivElement | null> }) {
-  const sectionRef = useRef<HTMLElement>(null)
-  const reduceMotion = useReducedMotion()
-  const { scrollYProgress } = useScroll({ container: containerRef, target: sectionRef, offset: ['start start', 'end end'] })
-  const firstImage = useTransform(scrollYProgress, [0, 0.27, 0.4], [1, 1, 0])
-  const secondImage = useTransform(scrollYProgress, [0.24, 0.42, 0.62, 0.76], [0, 1, 1, 0])
-  const thirdImage = useTransform(scrollYProgress, [0.6, 0.8, 1], [0, 1, 1])
-  const firstText = useTransform(scrollYProgress, [0, 0.23, 0.34], [1, 1, 0])
-  const secondText = useTransform(scrollYProgress, [0.28, 0.43, 0.61, 0.73], [0, 1, 1, 0])
-  const thirdText = useTransform(scrollYProgress, [0.66, 0.82, 1], [0, 1, 1])
-  const imageY = useTransform(scrollYProgress, [0, 1], [34, -34])
-  const progressScale = useTransform(scrollYProgress, [0, 1], [0.03, 1])
-
-  const stories = [
-    { image: '/media/ariary-billets.webp', alt: 'Billets de différentes valeurs en ariary malgache', label: 'MOUVEMENTS DU QUOTIDIEN', title: <>Chaque dépense<br />trouve sa <em>place.</em></>, text: 'Notez vos achats et vos revenus au fil du mois. Vous voyez ce qui entre et ce qui sort, au même endroit.' },
-    { image: '/media/budget-calculator.webp', alt: 'Une personne prépare un budget avec une calculatrice', label: 'VOTRE PLAN DU MOIS', title: <>Donnez un rôle<br />à chaque <em>ariary.</em></>, text: 'Fixez vous-même vos budgets par catégorie. Ils commencent à zéro et évoluent selon vos choix.' },
-    { image: '/media/epargne-ariary.webp', alt: 'Billets en ariary malgache mis de côté', label: 'CAP SUR VOS PROJETS', title: <>Un peu à la fois,<br />vous allez <em>plus loin.</em></>, text: 'Créez un objectif d’épargne, suivez votre progression et gardez le cap sur ce qui compte pour vous.' },
-  ]
-  const imageOpacity = [firstImage, secondImage, thirdImage]
-  const textOpacity = [firstText, secondText, thirdText]
-
-  if (reduceMotion) {
-    return <section id="projects" className="money-story-static" aria-label="Comment Cap vous aide à suivre votre argent">{stories.map((story, index) => <article key={story.label}><img src={story.image} alt={story.alt} loading="lazy" /><div><p className="story-step">ÉTAPE 0{index + 1} <span>/ 03</span></p><h2>{story.title}</h2><p className="story-description">{story.text}</p>{index === 2 && <Link to="/inscription" className="text-link">Créer mon premier objectif <ArrowRight size={16} /></Link>}</div></article>)}</section>
-  }
-
+function Arch({ item, index, active, progress, onSelect }: { item: (typeof gallery)[number]; index: number; active: boolean; progress: MotionValue<number>; onSelect: () => void }) {
+  const y = useTransform(progress, [0, 1], [PARALLAX[index] ?? 0, -(PARALLAX[index] ?? 0)])
   return (
-    <section id="projects" ref={sectionRef} className="money-story" aria-label="Comment Cap vous aide à suivre votre argent">
-      <div className="story-sticky">
-        <div className="story-visual">
-          <div className="story-visual-frame">
-            {stories.map((story, index) => <motion.figure key={story.image} className="story-photo" style={{ opacity: reduceMotion ? Number(index === 0) : imageOpacity[index], y: reduceMotion ? 0 : imageY }}><img src={story.image} alt={story.alt} loading="lazy" /><span className="story-photo-shade" /><figcaption><span className="story-photo-mark"><span /> CAP · ARIARY</span><span>{story.label}</span></figcaption></motion.figure>)}
-            <div className="story-orbit" aria-hidden="true"><span>Ar</span></div>
-            <div className="story-visual-caption"><span>UNE VISION PLUS CLAIRE</span><span>01 — 03</span></div>
-          </div>
-          <span className="story-visual-index">CAP / FINANCES PERSONNELLES</span>
-        </div>
-        <div className="story-copy">
-          <p className="section-kicker"><span /> VOTRE ARGENT, VOTRE HISTOIRE</p>
-          <div className="story-panels">
-            {stories.map((story, index) => <motion.article key={story.label} className="story-panel" style={{ opacity: reduceMotion ? Number(index === 0) : textOpacity[index] }} aria-label={`Étape ${index + 1} sur 3`}><p className="story-step">ÉTAPE 0{index + 1} <span>/ 03</span></p><h2>{story.title}</h2><p className="story-description">{story.text}</p>{index === 2 && <Link to="/inscription" className="text-link">Créer mon premier objectif <ArrowRight size={16} /></Link>}</motion.article>)}
-          </div>
-          <div className="story-progress" aria-hidden="true"><span><motion.i style={{ scaleX: reduceMotion ? 1 : progressScale }} /></span><small>FAITES DÉFILER POUR CONTINUER</small></div>
-        </div>
-      </div>
-    </section>
+    <motion.button
+      type="button"
+      className="ed-arch"
+      data-active={active}
+      style={{ height: item.height, y }}
+      onClick={onSelect}
+      aria-label={`Voir ${item.label}`}
+      aria-pressed={active}
+    >
+      <img src={item.image} alt={item.alt} loading="lazy" />
+    </motion.button>
   )
 }
 
 export function Landing() {
-  const reduceMotion = useReducedMotion()
+  const reduce = useReducedMotion()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  const galleryRef = useRef<HTMLElement>(null)
+  const [active, setActive] = useState(2)
+
+  const heroScroll = useScroll({ container: scrollRef, target: heroRef, offset: ['start start', 'end start'] })
+  const galleryScroll = useScroll({ container: scrollRef, target: galleryRef, offset: ['start end', 'end start'] })
+
+  const mediaY = useTransform(heroScroll.scrollYProgress, [0, 1], ['0%', '14%'])
+  const mediaScale = useTransform(heroScroll.scrollYProgress, [0, 1], [1, 1.08])
+  const titleY = useTransform(heroScroll.scrollYProgress, [0, 1], [0, -60])
+  const titleFade = useTransform(heroScroll.scrollYProgress, [0, 0.75], [1, 0])
+
+  const current = gallery[active] ?? gallery[2]!
+
+  const step = (direction: number) => setActive((index) => (index + direction + gallery.length) % gallery.length)
 
   return (
-    <div ref={scrollRef} data-landing-scroll className="cap-landing scrollbar-thin h-full overflow-y-auto">
-      <header className="landing-nav">
-        <div className="landing-nav-inner">
-          <Link to="/" className="landing-brand" aria-label="Cap, accueil">
-            <CapLogo className="cap-logo-image cap-logo-landing cap-logo-on-light" />
+    <div ref={scrollRef} data-landing-scroll className="ed-page ed-landing scrollbar-thin">
+      <Suspense fallback={null}>
+        <ScrollWorld scrollerRef={scrollRef} />
+      </Suspense>
+      <header className="ed-nav">
+        <div className="ed-nav-inner">
+          <Link to="/" className="ed-nav-brand" aria-label="Cap, accueil">
+            <CapLogo className="cap-logo-image ed-logo cap-logo-on-light" />
           </Link>
-          <nav className="landing-links" aria-label="Navigation principale">
-            <a href="#capabilities">Ce que Cap fait</a>
-            <a href="#projects">Vos projets</a>
+          <nav className="ed-nav-links" aria-label="Navigation principale">
+            <a href="#decouvrir" className="ed-link">Découvrir</a>
+            <a href="#explorer" className="ed-link">Explorer</a>
+            <a href="#realisations" className="ed-link">Vos projets</a>
+            <a href="#commencer" className="ed-link">Commencer</a>
           </nav>
-          <div className="landing-nav-actions">
-            <ThemeToggle className="landing-theme-toggle" />
-            <Link to="/connexion" className="landing-login">Connexion</Link>
-            <Link to="/inscription" className="landing-nav-cta">Créer mon espace <ArrowRight size={15} /></Link>
+          <div className="ed-nav-actions">
+            <ThemeToggle className="ed-nav-theme" />
+            <Magnetic strength={4}>
+              <Link to="/connexion" className="ed-pill ed-pill-ghost ed-pill-sm">
+                Connexion
+              </Link>
+            </Magnetic>
+            <Magnetic strength={4}>
+              <Link to="/inscription" className="ed-pill ed-pill-sm">
+                Créer mon espace
+                <ArrowUpRight size={14} />
+              </Link>
+            </Magnetic>
           </div>
         </div>
       </header>
 
       <main>
-        <section className="cap-hero">
-          <HeroFilm />
-          <div className="hero-shade" aria-hidden="true" />
-          <Suspense fallback={null}><MoneyWorld /></Suspense>
-          <div className="hero-grain" aria-hidden="true" />
-          <div className="hero-inner">
-            <motion.div className="hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-              <h1>Votre argent.<br /><span>Votre cap.</span></h1>
-              <p className="hero-description">Voyez clairement ce que vous gagnez, dépensez et mettez de côté. Chaque mois, un peu plus près de vos projets.</p>
-              <div className="hero-actions">
-                <Link to="/inscription" className="hero-cta">Commencer gratuitement <ArrowRight size={17} /></Link>
-                <a href="#capabilities" className="hero-secondary"><span className="play-mark"><ArrowDown size={14} /></span> Découvrir Cap</a>
-              </div>
-              <div className="hero-trust"><ShieldCheck size={15} /><span>Un espace privé, à votre nom</span><span className="trust-separator" /><span>Sans publicité</span></div>
+        <section className="ed-hero" ref={heroRef}>
+          <motion.div className="ed-hero-media" style={reduce ? undefined : { y: mediaY, scale: mediaScale }} aria-hidden="true">
+            <HeroFilm />
+          </motion.div>
+          <div className="ed-hero-veil" aria-hidden="true" />
+          <motion.div className="ed-hero-copy" style={reduce ? undefined : { y: titleY, opacity: titleFade }}>
+            <motion.p className="ed-eyebrow" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+              Finances personnelles · Antananarivo
+            </motion.p>
+            <h1>
+              <RiseLine text="Votre argent." />
+              <motion.span
+                className="ed-hero-line-dim"
+                initial={reduce ? false : { opacity: 0, y: 26 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1, delay: 0.18, ease: EASE }}
+                style={{ display: 'block' }}
+              >
+                Votre cap.
+              </motion.span>
+            </h1>
+            <motion.p className="ed-hero-sub" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }}>
+              Voyez clairement ce que vous gagnez, dépensez et mettez de côté. Chaque mois, un peu plus près de vos projets.
+            </motion.p>
+            <motion.div className="ed-hero-actions" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.4, ease: EASE }}>
+              <Magnetic>
+                <Link to="/inscription" className="ed-pill">
+                  Commencer gratuitement
+                  <ArrowUpRight size={16} />
+                </Link>
+              </Magnetic>
+              <Magnetic>
+                <a href="#decouvrir" className="ed-pill ed-pill-ghost">
+                  Découvrir Cap
+                  <ArrowRight size={16} />
+                </a>
+              </Magnetic>
             </motion.div>
-
-            <motion.div className="hero-card-stage" initial={reduceMotion ? false : { opacity: 0, x: 36, rotateY: -12 }} animate={{ opacity: 1, x: 0, rotateY: 0 }} transition={{ duration: 1.1, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}>
-              <div className="card-halo" aria-hidden="true" />
-              <div className="card-float-label"><span className="live-orb" /> VOTRE MOIS, EN UN COUP D’ŒIL</div>
-              <div className="card-depth-float"><BankCard eyebrow="Cap · votre espace" balanceLabel="Épargné ce mois-ci" income={1800000} expense={1435000} savings={365000} savingsRate={365000 / 1800000} goal={{ name: 'Vacances à Nosy Be', saved: 2300000, target: 4000000 }} name="Vous" className="hero-bank-card" /></div>
-              <div className="card-side-note"><span className="note-line" /> Des chiffres clairs.<br />Des choix plus sereins.</div>
+            <motion.div className="ed-hero-meta" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.6 }}>
+              <span /> Ariary · MGA <span /> Espace privé <span /> Sans publicité
             </motion.div>
-          </div>
-          <div className="hero-bottomline"><span>01 / 03</span><span className="hero-bottom-rule" /><span>UN MEILLEUR RAPPORT À L’ARGENT COMMENCE ICI</span></div>
-          <a href="#capabilities" className="hero-scroll" aria-label="Défiler vers les fonctionnalités"><span>FAIRE DÉFILER</span><span className="scroll-track"><span /></span></a>
+          </motion.div>
+          <a href="#decouvrir" className="ed-hero-scroll" aria-label="Défiler vers la suite">
+            DÉFILER
+            <span className="ed-scroll-track"><span /></span>
+          </a>
         </section>
 
-        <section id="capabilities" className="cap-features">
-          <div className="features-heading">
-            <Reveal><p className="section-kicker"><span /> SIMPLE À TENIR, FACILE À LIRE</p><h2>Reprendre la main<br />commence <em>ici.</em></h2></Reveal>
-            <Reveal delay={0.12}><p className="features-intro">Pas besoin d’être expert. Notez vos mouvements, donnez un rôle à votre argent, puis regardez votre mois prendre forme.</p></Reveal>
+        <section id="decouvrir" className="ed-manifesto">
+          <h2 className="ed-manifesto-head">
+            <RiseLine text="Là où votre" />
+            <span className="ed-manifesto-line">
+              <RiseLine text="vision rencontre" inline />
+              <span className="ed-capsule" aria-hidden="true">
+                {reduce ? <img src="/media/hero-2.jpg" alt="" /> : <video autoPlay muted loop playsInline preload="metadata" poster="/media/hero-2.jpg"><source src="/media/hero-film.mp4" type="video/mp4" /></video>}
+              </span>
+              <RiseLine text="votre argent." inline />
+            </span>
+          </h2>
+          <Reveal delay={0.1}>
+            <p className="ed-manifesto-copy">
+              Cap réunit vos dépenses, vos budgets et votre épargne au même endroit. Vous voyez clair, sans tableur et sans calcul.
+            </p>
+          </Reveal>
+          <Reveal delay={0.18}>
+            <Magnetic>
+              <Link to="/inscription" className="ed-pill">
+                Créer mon espace
+                <ArrowUpRight size={16} />
+              </Link>
+            </Magnetic>
+          </Reveal>
+        </section>
+
+        <section id="explorer" className={reduce ? 'ed-stage is-static' : 'ed-stage'} aria-label="Cap en volume">
+          <div className="ed-stage-pin">
+            <div className="ed-stage-chapters">
+              <article className="ed-stage-chapter">
+                <p className="ed-eyebrow">01 · Dépenses</p>
+                <h2>
+                  Chaque ariary
+                  <br />
+                  <span>gardé en vue.</span>
+                </h2>
+                <p className="ed-stage-copy">Une dépense, un revenu. Tout se range au même endroit, le jour même.</p>
+              </article>
+              <article className="ed-stage-chapter">
+                <p className="ed-eyebrow">02 · Budgets</p>
+                <h2>
+                  Un cadre clair,
+                  <br />
+                  <span>mois après mois.</span>
+                </h2>
+                <p className="ed-stage-copy">Vous fixez un plafond par catégorie. Cap montre ce qu'il reste, sans calcul.</p>
+              </article>
+              <article className="ed-stage-chapter">
+                <p className="ed-eyebrow">03 · Objectifs</p>
+                <h2>
+                  Vos projets
+                  <br />
+                  <span>prennent forme.</span>
+                </h2>
+                <p className="ed-stage-copy">Un montant, une date, une progression. L'épargne devient visible.</p>
+              </article>
+            </div>
+            <p className="ed-stage-note">Défilez · la scène tourne avec vous</p>
           </div>
-          <div className="features-grid">
-            {features.map(({ icon: Icon, title, text, image, alt }, index) => (
-              <Reveal key={title} delay={index * 0.07}>
-                <article className="feature-scene">
-                  <div className="feature-image-wrap"><img src={image} alt={alt} loading="lazy" /><span className="feature-image-index">0{index + 1}</span><span className="feature-icon"><Icon size={17} /></span></div>
-                  <div className="feature-copy"><h3>{title}</h3><p>{text}</p><span className="feature-rule" /></div>
-                </article>
-              </Reveal>
+        </section>
+
+        <section id="realisations" className="ed-gallery" ref={galleryRef}>
+          <h2 className="ed-gallery-title">
+            <span className="ed-gallery-line"><RiseLine text="Des mois faits pour" /></span>
+            <span className="ed-gallery-line ed-dim"><RiseLine text="être vécus." /></span>
+          </h2>
+          <div className="ed-arches">
+            {gallery.map((item, index) => (
+              <Arch key={item.label} item={item} index={index} active={index === active} progress={galleryScroll.scrollYProgress} onSelect={() => setActive(index)} />
             ))}
           </div>
+          <div className="ed-gallery-caption" aria-live="polite">
+            <strong>{current.label}</strong>
+            <span>{current.text}</span>
+          </div>
+          <div className="ed-gallery-controls">
+            <Magnetic strength={5}>
+              <button type="button" className="ed-round" onClick={() => step(-1)} aria-label="Visuel précédent">
+                <ArrowLeft size={16} />
+              </button>
+            </Magnetic>
+            <Magnetic strength={5}>
+              <button type="button" className="ed-round" onClick={() => step(1)} aria-label="Visuel suivant">
+                <ArrowRight size={16} />
+              </button>
+            </Magnetic>
+            <span className="ed-gallery-count">0{active + 1} / 0{gallery.length}</span>
+          </div>
         </section>
 
-        <MoneyStory containerRef={scrollRef} />
-
-        <section className="closing-section"><div className="closing-orb" aria-hidden="true" /><Reveal className="closing-content"><p className="section-kicker"><span /> VOTRE PROCHAIN MOIS COMMENCE MAINTENANT</p><h2>Faites de la place<br />pour <em>ce qui compte.</em></h2><Link to="/inscription" className="hero-cta">Créer mon espace gratuitement <ArrowRight size={17} /></Link><p className="closing-note"><Check size={14} /> Gratuit · Privé · En ariary</p></Reveal></section>
+        <section id="commencer" className="ed-closing">
+          <Reveal>
+            <p className="ed-eyebrow">Votre prochain mois commence maintenant</p>
+            <h2>
+              Faites de la place<br />
+              <span>pour ce qui compte.</span>
+            </h2>
+            <Magnetic>
+              <Link to="/inscription" className="ed-pill">
+                Créer mon espace gratuitement
+                <ArrowUpRight size={16} />
+              </Link>
+            </Magnetic>
+            <p className="ed-closing-note">
+              <Check size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
+              Gratuit · Privé · En ariary
+            </p>
+          </Reveal>
+        </section>
       </main>
 
-      <footer className="cap-footer"><Link to="/" className="landing-brand" aria-label="Cap, accueil"><CapLogo className="cap-logo-image cap-logo-footer cap-logo-on-light" /></Link><span>Vos finances, en confiance. · Antananarivo, Madagascar</span><div><Link to="/connexion">Connexion</Link><Link to="/inscription">Créer un espace</Link></div></footer>
+      <footer className="ed-footer">
+        <Link to="/" aria-label="Cap, accueil">
+          <CapLogo className="cap-logo-image cap-logo-footer ed-logo cap-logo-on-light" />
+        </Link>
+        <span>Vos finances, en confiance. · Antananarivo, Madagascar</span>
+        <div>
+          <Link to="/connexion" className="ed-link">Connexion</Link>
+          <Link to="/inscription" className="ed-link">Créer un espace</Link>
+        </div>
+      </footer>
     </div>
   )
 }
